@@ -1,5 +1,6 @@
 """Paris, evening: an old box with its bellows spread like a sun, before a station clock. scene.py OUT.png PERCENT SAMPLES OPEN(0..1) GLOW(0..1) [x y w h of 1500 x 640]
-Everything is modelled and calculated, no photographs."""
+Everything is modelled and calculated, no photographs.
+PARTS=1: linear pictures instead, OUT.base.exr (cloth dark), OUT.fire.exr (its glow alone), OUT.down.exr (all buttons pressed, the two ends only) and OUT.json (where everything is)."""
 import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from old import *
@@ -28,7 +29,7 @@ def solid(polys,y0,y1,m,bev=.03,name='board'):       # shapely, in x,z, from y0 
     me.set_sharp_from_angle(angle=math.radians(35)); o=bpy.data.objects.new(name,me); s.collection.objects.link(o); return o
 def board(P,y0,y1,m,holes=(),bev=.03,name='board'): return solid(Polygon(P,[h_ for h_ in holes]),y0,y1,m,bev,name)
 rect=lambda x0,z0,x1,z1:[(x0,z0),(x1,z0),(x1,z1),(x0,z1)]
-fire=G('fire'); fire.set(Base_Color=(.02,.008,.003),Emission_Color=fire.mix(fire.rng(fire.noise(fire.co(),1.1,3,.5),.35,.7),(1.,.13,.004),(1.,.33,.022)),Emission_Strength=fire.op('MULTIPLY',fire.rng(fire.noise(fire.co((38,38,38)),1.,2,.5),.3,.7,.55,1.1),.50*GLOW))
+fire=G('fire'); fire.set(Base_Color=fire.ramp(fire.noise(fire.co((38,38,38)),1.,2,.5),((.3,(.10,.032,.008)),(.7,(.24,.085,.020)))),Emission_Color=fire.mix(fire.rng(fire.noise(fire.co(),1.1,3,.5),.35,.7),(1.,.13,.004),(1.,.33,.022)),Emission_Strength=fire.op('MULTIPLY',fire.rng(fire.noise(fire.co((38,38,38)),1.,2,.5),.3,.7,.55,1.1),.50*GLOW))
 OP,CARVE=panel(1.98,3.40)
 def moulding(P,y,m,prof,name='mould'):      # a frame of moulded wood along a closed outline, mitred
     P=[np.array(p,float) for p in P]; n=len(P); R_=[]
@@ -61,10 +62,10 @@ def box_(sx):
     # the buttons on the end, seen from the side
     for r in range(9):
         for c in range(4):
-            z=1.62-.40*r+.05*c; y=-1.75+.46*c; d=random.uniform(-.03,.03)-(.16 if (r*4+c) in KEYS else 0); e=bpy.data.objects.new('k',None); s.collection.objects.link(e); e.location=(sx*(BX+.02),y,z); e.rotation_euler=(random.uniform(-.04,.04),sx*pi/2+random.uniform(-.04,.04),0); ob.append(e); link(pin,'pin',None,(0,0,0),par=e); link(but,'button',None,(0,0,.20+d+.05*c),par=e); link(prlc,'pearl',None,(0,0,.20+d+.05*c),par=e)
+            z=1.62-.40*r+.05*c; y=-1.75+.46*c; d=random.uniform(-.03,.03)-(.16 if (r*4+c) in KEYS else 0); e=bpy.data.objects.new('k',None); s.collection.objects.link(e); e.location=(sx*(BX+.02),y,z); e.rotation_euler=(random.uniform(-.04,.04),sx*pi/2+random.uniform(-.04,.04),0); ob.append(e); link(pin,'pin',None,(0,0,0),par=e); MOVES.append(link(but,'button',None,(0,0,.20+d+.05*c),par=e)); MOVES.append(link(prlc,'pearl',None,(0,0,.20+d+.05*c),par=e))
     M=at(sx*PHI); bpy.context.view_layer.update()
     for o in ob: o.matrix_world=M@o.matrix_world
-KEYS=eval(os.environ.get('KEYS','[2,9,17,24]'))
+MOVES=[]; KEYS=eval(os.environ.get('KEYS','[2,9,17,24]'))
 nail=lathe([(.050,0),(.048,.014),(.036,.028),(.014,.036),(.003,.037)],br,18); pin=lathe([(.075,-.05),(.075,.30)],dkZ,16); but=lathe([(.145,0),(.150,.02),(.150,.26),(.140,.31),(.115,.325),(.105,.31)],ivo,32); prlc=lathe([(.106,.300),(.09,.318),(.003,.324)],prl,28)
 def bellows():
     n,F,dep=3,5,.66; fr=.055; part=(1-fr*(n-1))/n; A=lambda t:-PHI+2*PHI*t; T=lambda t,P,dx=0.:[at(A(t),dx)@Vector((0,y,z)) for y,z in P]
@@ -128,5 +129,30 @@ world((.05,.03,.02),.35)
 zc=ZT+3.; area((-10,-9.5,zc+7),(-1,-2,zc),2.6,2.6,2700,(1,.78,.54)); area((9,-12,zc+5),(2,-2,zc-.5),4,4,900,(1,.72,.48)); area((0,7.5,zc+7),(0,0,zc+1.5),12,3,1500,(1,.60,.24)); area((-9,5,zc+2),(-5,0,zc),3,6,500,(1,.55,.22)); area((9,5,zc+2),(5,0,zc),3,6,500,(1,.55,.22)); area((7.6,1.5,ZT+4.2),(6.8,-2.6,ZT+1.8),1.6,1.6,170,(1,.74,.46)); area((0,-16,zc+.5),(0,-2,zc),5,2,260,(1,.80,.62))
 c=bpy.data.cameras.new('c'); o=bpy.data.objects.new('c',c); s.collection.objects.link(o); s.camera=o; loc=Vector((0,-25,zc+float(os.environ.get('CZ','3.0')))); aim=Vector((0,0,zc+float(os.environ.get('AZ','.62')))); o.location=loc; o.rotation_euler=(aim-loc).to_track_quat('-Z','Y').to_euler(); c.lens=float(os.environ.get('LENS','53')); c.sensor_width=36; c.dof.use_dof=True; c.dof.focus_distance=22.6; c.dof.aperture_fstop=.9
 r=s.render; r.resolution_x,r.resolution_y=W,H; r.resolution_percentage=int(pct); s.view_settings.exposure=float(os.environ.get('EXP','.3')); s.cycles.max_bounces=8; r.image_settings.color_mode='RGB'
-if len(sys.argv)>6: x,y,w,hh=map(float,sys.argv[6:10]); r.use_border=True; r.use_crop_to_border=True; r.border_min_x=x/W; r.border_max_x=(x+w)/W; r.border_min_y=1-(y+hh)/H; r.border_max_y=1-y/H
+def crop(x,y,w,hh): r.use_border=True; r.use_crop_to_border=True; r.border_min_x=x/W; r.border_max_x=(x+w)/W; r.border_min_y=1-(y+hh)/H; r.border_max_y=1-y/H
+if os.environ.get('PARTS'):
+    import json
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    r.image_settings.file_format='OPEN_EXR'; r.image_settings.color_depth='16'; r.image_settings.exr_codec='DWAA'; bpy.context.view_layer.update()
+    pt=lambda v:(lambda q:[round(q.x*W,2),round((1-q.y)*H,2)])(wc(s,s.camera,v)); info={'rows':[[],[]],'cloth':[],'open':OPEN}
+    for k,sx in enumerate((-1,1)):
+        M=at(sx*PHI)
+        for q in range(9): z=1.62-.40*q; info['rows'][k].append([pt(M@Vector((sx*(BX+a),y,z+b*.215+.05*(y+1.75)/.46))) for a in (.02,.78) for y in (-1.92,-.20) for b in (-1,1)])
+        cx=BX/2+.02; info['cloth'].append([pt(M@Vector((sx*(cx+a*1.12),-h,b*1.85))) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))])
+    st=fire.b.inputs['Emission Strength']; [fire.nt.links.remove(l) for l in list(st.links)]; st.default_value=0; go(out+'.base',spp)
+    E=[p for q in info['rows'] for u in q for p in u]; info['ends']=[]
+    for o in MOVES: o.location.z-=.17
+    for k in (0,1):
+        P=[p for u in info['rows'][k] for p in u]; x0,x1=max(0,min(p[0] for p in P)-6),min(W,max(p[0] for p in P)+6); y0,y1=max(0,min(p[1] for p in P)-6),min(H,max(p[1] for p in P)+6); x0,x1,y0,y1=[int(v)//4*4 for v in (x0,x1+3,y0,y1+3)]; info['ends'].append([x0,y0,x1-x0,y1-y0]); crop(x0,y0,x1-x0,y1-y0); go(out+'.down%d'%k,spp)
+    for o in MOVES: o.location.z+=.17
+    for l in bpy.data.lights: l.energy=0
+    s.world.node_tree.nodes['Background'].inputs[1].default_value=0
+    for m in bpy.data.materials:
+        b=m.node_tree.nodes.get('Principled BSDF') if m.use_nodes else None
+        if b and m!=fire.m: b.inputs['Emission Strength'].default_value=0
+    g=fire; g.put(st,g.op('MULTIPLY',g.rng(g.noise(g.co((38,38,38)),1.,2,.5),.3,.7,.55,1.1),.50)); info['fires']=[]
+    for k in (0,1):
+        P=info['cloth'][k]; x0,x1=max(0,min(p[0] for p in P)-70),min(W,max(p[0] for p in P)+70); y0,y1=max(0,min(p[1] for p in P)-60),min(H,max(p[1] for p in P)+60); x0,x1,y0,y1=[int(v)//4*4 for v in (x0,x1,y0,y1)]; info['fires'].append([x0,y0,x1-x0,y1-y0]); crop(x0,y0,x1-x0,y1-y0); go(out+'.fire%d'%k,max(16,spp//2))
+    json.dump(info,open(out+'.json','w')); sys.exit(0)
+if len(sys.argv)>6: crop(*map(float,sys.argv[6:10]))
 go(out,spp)

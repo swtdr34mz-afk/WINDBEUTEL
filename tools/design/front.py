@@ -6,7 +6,7 @@ from place import *
 out,pct,spp=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); W,H=1500,960; HERE=os.path.dirname(os.path.abspath(__file__)); U=lambda x,y:((x-W/2)/100,(H/2-y)/100)
 beam=oldwood('beam',0,(.036,.013,.005),(.150,.056,.019),(.31,.140,.050),(.48,.29,.14),figure=1.1,wear=.9,gloss=.35,edge=.16); lint=oldwood('lint',0,(.024,.008,.003),(.095,.033,.011),(.20,.085,.030),(.38,.22,.10),wear=.9,gloss=.15,edge=.10)
 shine=nickel('shine',(.92,.66,.30),.16,.34); turn=oldwood('turn',2,(.10,.032,.010),(.33,.115,.034),(.55,.24,.08),(.72,.48,.24),cracks=0,wear=1.0,gloss=.6,edge=.05); br=oldbrass(); ink=mat('ink',(.86,.66,.36),.45,.35,rvar=.12); blk=mat('blk',(.004,.003,.003),.8,rvar=0)
-glow=G('glow'); glow.set(Base_Color=(.02,.008,.003),Emission_Color=(1.,.43,.020),Emission_Strength=1.05); glow=glow.m; LITH=set(LIT_HOLES)
+glow=G('glow'); glow.set(Base_Color=(.02,.008,.003),Emission_Color=(1.,.43,.020),Emission_Strength=1.05); glow=glow.m; MODE=os.environ.get('MODE',''); LITH=set(LIT_HOLES) if not MODE else {(i,j) for i in range(12) for j in range(19)} if MODE=='lit' else set()   # MODE: off = nothing shines, lit = everything, a number = all knobs at this one of 64 places
 def solid(P,z0,z1,m,bev=.02,px=True):      # shapely, pixels
     if px: P=affinity.affine_transform(P,[.01,0,0,-.01,-W/200,H/200])
     core=P.buffer(-bev,join_style=1).simplify(.002); cu=bpy.data.curves.new('p','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=max(.0005,(z1-z0)/2-bev); cu.bevel_depth=bev; cu.bevel_resolution=3
@@ -57,15 +57,16 @@ for g,t in enumerate(GN):
     a,b=KX[3*g]-40,KX[3*g+2]+40; m=(a+b)/2; o=text(t,m,GY,.215,ink,0,1.45,.003,fat=.0045); bpy.context.view_layer.update(); w=o.dimensions.x*50+16
     for p,q in ((a,m-w),(m+w,b)): u,v=U(p,GY),U(q,GY); box((u[0]+v[0])/2,u[1],.002,v[0]-u[0],.014,.008,br,0); link(nail,'n',None,(*U(p if p==a else q,GY),0)).scale=(.6,)*3
 for t,x in HEADS: text(t,x,WY,.235,ink,0,1.2,.003,fat=.005)
-for t,x in SWT: text(t,x+15,WY,.205,ink,0,1.08,.003,'LEFT',fat=.0045); link(ringd,'eye',None,(*U(x,WY),0)).scale=(1.7,1.7,1.7); link(lathe([(.052,.004),(.03,.018),(.002,.022)],glow if x==SWT[0][1] else mat('off%d'%x,(.10,.022,.006),.12,rvar=0,coat=1),24),'lamp',None,(*U(x,WY),0))
+for t,x in SWT: text(t,x+15,WY,.205,ink,0,1.08,.003,'LEFT',fat=.0045); link(ringd,'eye',None,(*U(x,WY),0)).scale=(1.7,1.7,1.7); link(lathe([(.052,.004),(.03,.018),(.002,.022)],glow if (x==SWT[0][1] if not MODE else MODE=='lit') else mat('off%d'%x,(.10,.022,.006),.12,rvar=0,coat=1),24),'lamp',None,(*U(x,WY),0))
 # ---- knobs: turned on the lathe, waxed by a hundred years of thumbs
 def knob(x,v):
     e=bpy.data.objects.new('k',None); s.collection.objects.link(e); X,Y=U(x,KY); e.location=(X,Y,0); k=.335; rn=random.Random(int(x)); t=bpy.data.objects.new('t',None); s.collection.objects.link(t); t.parent=e; t.rotation_euler[2]=-v
     link(lathe([(k*1.13,0),(k*1.13,.03),(k*1.08,.055),(k*1.0,.05),(k*.96,.02)],br,96),'collar',None,par=e); fl=lambda q,h:(.013*(.5+.5*math.cos(q*2*pi*28))**.8 if .08<h<.36 else 0)
     link(lathe([(k*.92,0),(k*.97,.09),(k*.985,.14),(k*.975,.30),(k*.95,.37),(k*.90,.415),(k*.83,.425),(k*.80,.405),(k*.765,.405),(k*.74,.43),(k*.62,.455),(k*.46,.440)],turn,300,flute=fl),'body',None,(rn.uniform(-.001,.001),0,0),par=t)
     link(lathe([(k*.47,.42),(k*.465,.455),(k*.42,.470),(k*.375,.455),(k*.365,.43)],br,64),'cap',None,par=t); link(lathe([(k*.37,.435),(k*.30,.452),(.003,.460)],prl,48),'pearl',None,par=t); box(0,k*.70,.445,.042,k*.46,.06,shine,.010,par=t)
-for x,v in zip(KX,VAL): knob(x,v)
+for x,v in zip(KX,VAL if not MODE.isdigit() else [math.radians(-135+270*int(MODE)/63)]*12): knob(x,v)
 world((.09,.065,.045),.5); area((-8,6,7),(0,-1,0),3.4,2.2,1000,(1,.84,.64)); area((9,3,8),(3,-2,0),3,4,130,(1,.70,.44)); area((0,-12,5),(0,-3,0),15,2,130,(1,.66,.40)); area((-2,2,15),(0,0,0),10,4,150,(1,.88,.74)); area((0,13,3.5),(0,3,0),16,2,230,(1,.74,.48))
 c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=15; o=bpy.data.objects.new('c',c); s.collection.objects.link(o); o.location=(0,0,20); s.camera=o; r=s.render; r.resolution_x,r.resolution_y=W,H; r.resolution_percentage=int(pct); r.film_transparent=True; r.image_settings.color_mode='RGBA'; s.view_settings.exposure=float(os.environ.get('EXP','.85'))
+if MODE.isdigit(): sys.argv+=['60',str(KY-40),'1380','80']
 if len(sys.argv)>4: x,y,w,h=map(float,sys.argv[4:8]); r.use_border=True; r.use_crop_to_border=True; r.border_min_x=x/W; r.border_max_x=(x+w)/W; r.border_min_y=1-(y+h)/H; r.border_max_y=1-y/H
 go(out,spp)
