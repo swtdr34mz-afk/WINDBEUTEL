@@ -42,4 +42,4 @@ class Look:
         return (np.clip(im,0,1)*255+.5).astype('u1')
 if __name__=='__main__':
     o=Look(float(sys.argv[4]) if len(sys.argv)>4 else 1.); f=lambda p,m,z:np.asarray(Image.open(p).convert(m).resize(z,Image.LANCZOS)).astype('f4')/255
-    S=f(sys.argv[1],'RGB',(o.W,round(640*o.K))); m,t=o.words(lambda k,i:i in (0,4,7,14,18,21)); Image.fromarray(o.end(o.write(o.board(o.scene(S,o.rays(S)),f(sys.argv[2],'RGBA',(o.W,o.H))),m,t))).save(sys.argv[3])
+    S=f(sys.argv[1],'RGB',(o.W,round(640*o.K))); m,t=o.words(lambda k,i:i in (0,4,7,14,17,21,24)); Image.fromarray(o.end(o.write(o.board(o.scene(S,o.rays(S)),f(sys.argv[2],'RGBA',(o.W,o.H))),m,t))).save(sys.argv[3])

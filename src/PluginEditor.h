@@ -52,6 +52,7 @@ class Word : public juce::Component         /* OCT, SAG, AGE, the left hand: one
 {
 public:
     Word(Panel &p, int index, int param, int value);
+    bool hitTest(int x, int) override { return x >= 3 && x < getWidth() - 3; }      /* (the light reaches further than the word) */
     void paint(juce::Graphics &) override;
     void mouseDown(const juce::MouseEvent &) override;
     void mouseEnter(const juce::MouseEvent &) override { repaint(); }

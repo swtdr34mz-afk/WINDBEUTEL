@@ -14,6 +14,7 @@ juce::String wbp::shownAs(int p, float v)
     if (p == KEY) return i <= 0 ? "AUTO" : toneName(i - 1);
     if (p == KIND) return scales::SCALES[juce::jlimit(0, scales::NSCALES - 1, i)].name;
     if (p == PACE) { const char *n[] = { "HALF", "NORMAL", "DOUBLE" }; return n[juce::jlimit(0, 2, i)]; }
+    if (p == SONG) return juce::String(juce::jlimit(0, 2, i) + 1);
     if (p == LEVEL) { const char *n[] = { "SOFT", "MEDIUM", "LOUD" }; return n[juce::jlimit(0, 2, i)]; }
     if (p == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, i)]; }
     if (p == AGE) { const char *n[] = { "NEW", "OLD", "WORN", "RUIN" }; return n[juce::jlimit(0, 3, i)]; }
@@ -93,7 +94,7 @@ void WindbeutelProcessor::accompany(int n)
 {
     auto off = [this](int v) { bellows.noteOff(400 + v); handKeys[v] = -1; }; auto on = [this](int v, int k, float lev, float vel) { k = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, k); handKeys[v] = k; bellows.noteOn(k, vel, 400 + v, 0, tuning.semis[k], lev * leftLevel(), false); };
     if (!playsAlong()) { if (wasAlong) hand.stop(on, off); wasAlong = false; chordShown = -1; hand.run((float)n / (float)getSampleRate(), song, [](int, int, float, float) {}, [](int) {}, false); return; }
-    wasAlong = true; hand.style = whole(LEFT) - L_LEGATO; hand.fixed = whole(KEY); hand.scale = whole(KIND); hand.pace = whole(PACE) == 0 ? .5f : whole(PACE) == 2 ? 2.f : 1.f; hand.life = value(LIFE) * 2;
+    wasAlong = true; hand.style = whole(LEFT) - L_LEGATO; hand.fixed = whole(KEY); hand.scale = whole(KIND); hand.song = whole(SONG); hand.pace = whole(PACE) == 0 ? .5f : whole(PACE) == 2 ? 2.f : 1.f; hand.life = value(LIFE) * 2;
     const float dt = (float)n / (float)getSampleRate(); hand.run(dt, song, on, off); if (song.runs) song.ppq += dt * song.bpm / 60; if (hand.turnHere && bellows.travel > .72f) bellows.change(.30f);
     chordShown = hand.now.root < 0 ? -1 : hand.now.root + 12 * hand.now.kind;
 }
