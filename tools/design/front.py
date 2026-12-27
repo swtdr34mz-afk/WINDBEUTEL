@@ -49,7 +49,7 @@ ringm=loft([[(r*math.cos(2*pi*i/24),r*math.sin(2*pi*i/24),h) for i in range(24)]
 for i,x in enumerate(KX):
     for j,a in enumerate(ANG): X,Y=U(x+RING*math.sin(a),KY-RING*math.cos(a)); link(lathe([(.034,0),(.001,.0004)],glow if (i,j) in LITH else blk,16),'h',None,(X,Y,.003)); link(ringd,'eye',None,(X,Y,0))
 # ---- the name of the sound under glass
-for (x0,y0,x1,y1),r in ((SLOT,16),(KEYSLOT,12)): solid(rrect(x0-6,y0-6,x1+6,y1+6,r).difference(rrect(x0,y0,x1,y1,r-4)),-.02,.055,br,.018); solid(rrect(x0-3,y0-3,x1+3,y1+3,r-4),-.15,-.085,mat('glass',(.006,.0035,.003),.10,rvar=.03,coat=1),.01)
+for (x0,y0,x1,y1),r in ((SLOT,16),(KEYSLOT,16),(SCALESLOT,16)): solid(rrect(x0-6,y0-6,x1+6,y1+6,r).difference(rrect(x0,y0,x1,y1,r-4)),-.02,.055,br,.018); solid(rrect(x0-3,y0-3,x1+3,y1+3,r-4),-.15,-.085,mat('glass',(.006,.0035,.003),.10,rvar=.03,coat=1),.01)
 # ---- the name in brass, words let into the wood
 text('Windbeutel',NAME[0],NAME[1]+0,.60,blk,.0003,1.03,.002,fat=.022); text('Windbeutel',NAME[0],NAME[1]+0,.60,br,.010,1.03,.012,fat=.009)
 for i,t in enumerate(KN): text(t,KX[i],KY+LAB,.225,ink,0,1.12,.003,fat=.0045)
@@ -57,7 +57,7 @@ for g,t in enumerate(GN):
     a,b=KX[3*g]-40,KX[3*g+2]+40; m=(a+b)/2; o=text(t,m,GY,.215,ink,0,1.45,.003,fat=.0045); bpy.context.view_layer.update(); w=o.dimensions.x*50+16
     for p,q in ((a,m-w),(m+w,b)): u,v=U(p,GY),U(q,GY); box((u[0]+v[0])/2,u[1],.002,v[0]-u[0],.014,.008,br,0); link(nail,'n',None,(*U(p if p==a else q,GY),0)).scale=(.6,)*3
 for t,x,y in HEADS: text(t,x,y,.235,ink,0,1.2,.003,fat=.005)
-for t,x in SWT: text(t,x+15,WY,.205,ink,0,1.08,.003,'LEFT',fat=.0045); link(ringd,'eye',None,(*U(x,WY),0)).scale=(1.7,1.7,1.7); link(lathe([(.052,.004),(.03,.018),(.002,.022)],glow if MODE=='lit' else mat('off%d'%x,(.10,.022,.006),.12,rvar=0,coat=1),24),'lamp',None,(*U(x,WY),0))
+for t,x,y in SWT: text(t,x+15,y,.205,ink,0,1.08,.003,'LEFT',fat=.0045); link(ringd,'eye',None,(*U(x,y),0)).scale=(1.7,1.7,1.7); link(lathe([(.052,.004),(.03,.018),(.002,.022)],glow if MODE=='lit' else mat('off%d'%x,(.10,.022,.006),.12,rvar=0,coat=1),24),'lamp',None,(*U(x,y),0))
 # ---- knobs: turned on the lathe, waxed by a hundred years of thumbs
 def knob(x,v):
     e=bpy.data.objects.new('k',None); s.collection.objects.link(e); X,Y=U(x,KY); e.location=(X,Y,0); k=.335; rn=random.Random(int(x)); t=bpy.data.objects.new('t',None); s.collection.objects.link(t); t.parent=e; t.rotation_euler[2]=-v

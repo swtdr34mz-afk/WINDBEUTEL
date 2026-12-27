@@ -61,17 +61,18 @@ public:
 private:
     Panel &panel;
 };
-class KeyBox : public juce::Component      /* the key the left hand plays in: found by itself, or chosen from a list */
+class Slot : public juce::Component      /* under glass: the key, and the scale both hands play in. A click opens the list */
 {
 public:
-    explicit KeyBox(Panel &p);
+    Slot(Panel &p, int param, const float *box);
     void paint(juce::Graphics &) override;
     void mouseDown(const juce::MouseEvent &) override;
+    void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
     void mouseEnter(const juce::MouseEvent &) override { repaint(); }
     void mouseExit(const juce::MouseEvent &) override { repaint(); }
-    void step(); juce::String text() const;
+    void step(); juce::String text() const; float level() const; const int param;
 private:
-    juce::String seen; Panel &panel;
+    juce::String seen; float lit = -1; Panel &panel;
 };
 /* the picture. The places of the bellows come from a thread of its own, the last few are kept; between two of them it melts */
 class Scene : public juce::Component, private juce::Thread
@@ -110,14 +111,14 @@ public:
     static std::vector<szoom::Section> sections();
     void show(int p); void say(const juce::String &t, double ms = 1300);
     int shownNow() const { return shown; }
-    void choose(int param, int v);
+    void choose(int param, int v); void chooseScale(int v);
     void tick(float dt);
     juce::Font font(float h, float kern = 0) const { return juce::Font(juce::FontOptions(face)).withPointHeight(h).withExtraKerningFactor(kern); }
     void hotText(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float level, float most = 1e6f) const;      /* writing that glows */
     void write(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float most = 1e6f) const;      /* centred on its capitals */
     const pics::Rgb &knobs(int place);                                  /* the row of knobs at one of its 64 positions */
     WindbeutelProcessor &proc;
-    juce::OwnedArray<Control> controls; juce::OwnedArray<Bead> beads; juce::OwnedArray<Word> words; Scene scene; KeyBox key;
+    juce::OwnedArray<Control> controls; juce::OwnedArray<Bead> beads; juce::OwnedArray<Word> words; Scene scene; Slot key, kind;
     Cup kofi; Help help { "windbeutel" };
     juce::Image back; pics::Rgb dark, lit; double px = 0; juce::Typeface::Ptr face;
 private:

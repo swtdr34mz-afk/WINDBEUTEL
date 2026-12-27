@@ -1,10 +1,12 @@
 # Changes
 
 ## Unreleased
-- [major] A bandoneon, an accordion and a bass accordion in one plugin. No samples: every steel reed is calculated while you play
-- One hand is enough: play the melody and the LEFT HAND plays along. It finds the key and the chord by itself, held under the melody or as a WALTZ, a TANGO or a POLKA in the tempo of your song
+- [major] An old bandoneon. No samples: every steel reed is calculated while you play, and all of them hang on one real bellows
+- One hand is enough: play the melody and the LEFT HAND plays along. It finds the chord by itself, held under the melody or as a WALTZ, a TANGO or a POLKA
+- It keeps the beat of your song. When the song stands still it follows how fast you play
+- Choose a KEY and the white keys play its scale, seven scales from HARMONIC to GYPSY. The left hand keeps to the same one, so nothing can go wrong. BLACK KEYS puts five tones on the black ones
 - SPLIT for two hands: basses and one-finger chords on the left, the melody on the right
-- All tones hang on one real bellows: it runs out of air, turns round, gives way under big chords. Velocity, pressure and CC 11 play the arms
+- The bellows runs out of air, turns round and gives way under big chords. Velocity, pressure and CC 11 play the arms
 - MUSETTE tunes the reeds apart, BITE sets how they snap, SHAKE shakes the bellows
 - SAG for a tired player, TAPE for a warm recording, OCT for one or two octaves lower
 - MPE, and it follows MTS-ESP tunings

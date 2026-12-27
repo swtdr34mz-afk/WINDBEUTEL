@@ -38,19 +38,20 @@ def panels():
     for i,on in ((0,False),(1,True)): m,t=L.words(lambda k,i:on,True); q.append(L.end(L.write(L.board(L.scene(D,A),rgba(R+'/b%d.png'%i)),m,t)))
     cv2.imwrite(OUT+'/panel_ref.png',q[0][...,::-1]); jpg(q[0],OUT+'/panel.jpg',90,True); jpg(q[1],OUT+'/lit.jpg',88,True)
 def keys(F):
-    n=lambda v:', '.join('%.1ff'%x if abs(x-round(x))>.04 else '%d'%round(x) for x in v); e=lambda v:'{ '+', '.join('%.3ff'%x for x in v)+' }'; F=sorted(F); from PIL import ImageFont as IF; ft=IF.truetype(H_+'/fonts/Amarante-Regular.ttf',185); wid=lambda t,sp:ft.getlength(t)/10+sp*(len(t)-1); W_=[(x,y,wid(t,1.)+30) for t,x,y in WORDS]+[(x,HY,wid(t,1.3)+30) for t,x in INST]
+    n=lambda v:', '.join('%.1ff'%x if abs(x-round(x))>.04 else '%d'%round(x) for x in v); e=lambda v:'{ '+', '.join('%.3ff'%x for x in v)+' }'; F=sorted(F); from PIL import ImageFont as IF; ft=IF.truetype(H_+'/fonts/Amarante-Regular.ttf',185); wid=lambda t,sp:ft.getlength(t)/10+sp*(len(t)-1); W_=[(x,y,wid(t,1.)+30) for t,x,y in WORDS]
     o='''/* made by tools/design/assets.py: where things are on the panel */
 #pragma once
 static constexpr int FRAMES = %d, SCENE_Y0 = %d, SCENE_Y1 = %d, HELP_X = %d, CUP_X = %d, HEAD_Y = %d;
-static constexpr float KNOB_X[12] = { %s }, KNOB_Y = %d, BEAD_X[1] = { %s }, BEAD_Y[1] = { %s }, FLAME_X = %.1ff, FLAME_Y = %.1ff;
-static constexpr int WORDS = %d; static constexpr float WORD_X[] = { %s }, WORD_Y[] = { %s }, WORD_W[] = { %s }, KEYSLOT[4] = { %s };
-'''%(len(F),Y0,Y1,HX1,HX2,HY,n(KX),KY,n([x for _,x in SWT]),n([WY]),95.,540.,len(W_),n([w[0] for w in W_]),n([w[1] for w in W_]),n([w[2] for w in W_]),n((KEYSLOT[0],KEYSLOT[1],KEYSLOT[2]-KEYSLOT[0],KEYSLOT[3]-KEYSLOT[1])))
+static constexpr float KNOB_X[12] = { %s }, KNOB_Y = %d, BEAD_X[] = { %s }, BEAD_Y[] = { %s }, FLAME_X = %.1ff, FLAME_Y = %.1ff;
+static constexpr int WORDS = %d; static constexpr float WORD_X[] = { %s }, WORD_Y[] = { %s }, WORD_W[] = { %s }, KEYSLOT[4] = { %s }, SCALESLOT[4] = { %s };
+'''%(len(F),Y0,Y1,HX1,HX2,HY,n(KX),KY,n([q[1] for q in SWT]),n([q[2] for q in SWT]),95.,540.,len(W_),n([w[0] for w in W_]),n([w[1] for w in W_]),n([w[2] for w in W_]),*(n((q[0],q[1],q[2]-q[0],q[3]-q[1])) for q in (KEYSLOT,SCALESLOT)))
     for name,q in (('CLOTH',0),('ENDS',1)): o+='static constexpr float %s[%d][2][4] = {\n'%(name,len(F))+',\n'.join('    { { %s }, { %s } }'%(n(f[1][q][0]),n(f[1][q][1])) for f in F)+' };\n'
     o+='/* the rows of buttons: middle, direction, half length and half width */\nstatic constexpr float ROWS[%d][2][9][6] = {\n'%len(F)+',\n'.join('    { '+', '.join('{ '+', '.join(e(r) for r in f[2][k])+' }' for k in (0,1))+' }' for f in F)+' };\n'; open(REPO+'/src/Keys.h','w').write(o)
 if __name__=='__main__':      # one process per share: Blender does not like to be forked
     a=sys.argv[3:]; os.makedirs(OUT,exist_ok=True)
     if a and a[0]=='f': [json.dump(frame(int(i)),open('%s/keys%02d.json'%(R,int(i)),'w')) for i in a[1:]]
     elif a and a[0]=='k': [strip(int(i)) for i in a[1:]]
+    elif a and a[0]=='p': panels(); os.remove(OUT+'/panel_ref.png'); keys([json.load(open('%s/keys%02d.json'%(R,i))) for i in range(N)])      # only the board has changed
     else:
         import subprocess; panels(); jobs=[('f',i) for i in range(N)]+[('k',i) for i in range(64)]; lot=[[j for j in jobs[c::2] if j[0]==m] for c in (0,1) for m in 'fk']
         run=lambda q:subprocess.Popen(['sh','-c',' && '.join("'%s' '%s' '%s' '%s' %s %s"%(sys.executable,__file__,R,REPO,l[0][0],' '.join(str(j[1]) for j in l)) for l in q)]); ps=[run(lot[:2]),run(lot[2:])]; assert not any(p.wait() for p in ps)

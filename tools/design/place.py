@@ -6,6 +6,6 @@ KN=('MUSETTE','BITE','WARM','WOOD','AIR','BUTTONS','BREATH','SHAKE','LIFE','ROOM
 V=(.35,.45,.62,.55,.40,.30,.60,.0,.50,.38,.45,.72); ANG=[math.radians(-135+270*j/18) for j in range(19)]; VAL=[math.radians(-135+270*v) for v in V]
 LIT_HOLES=[(i,j) for i,v in enumerate(V) for j in range(19) if v>0 and j<=round(v*18)]
 SLOT=(1166,12,1456,46); NAME=(545,30); HX1,HX2=318,356; HY=29
-INST=(('BANDONEON',790),('ACCORDION',930),('BASS',1040))
-SWT=(('MPE',148),); HEADS=(('OCT',321,WY),('SAG',591,WY),('TAPE',1049,WY),('LEFT HAND',120,LY),('KEY',712,LY),('PACE',949,LY),('LEVEL',1166,LY)); KEYSLOT=(753,LY-15,869,LY+15)
-WORDS=tuple((t,x,WY) for t,x in (('0',371),('\u22121',413),('\u22122',459),('OFF',651),('LIGHT',719),('MEDIUM',806),('HEAVY',895),('OFF',1113),('LIGHT',1182),('WARM',1261),('DARK',1337)))+tuple((t,x,LY) for t,x in (('OFF',209),('SPLIT',275),('LEGATO',358),('WALTZ',445),('TANGO',528),('POLKA',612),('\u00bd',1005),('1',1044),('2',1079),('SOFT',1239),('MEDIUM',1321),('LOUD',1405)))
+SWT=(('SCALE',897,HY),('BLACK KEYS',118,WY),('MPE',268,WY)); KEYSLOT=(753,12,853,46); SCALESLOT=(980,12,1120,46)
+HEADS=(('KEY',716,HY),('OCT',415,WY),('SAG',655,WY),('TAPE',1083,WY),('LEFT HAND',120,LY),('PACE',833,LY),('LEVEL',1151,LY))
+WORDS=tuple((t,x,WY) for t,x in (('0',464),('\u22121',504),('\u22122',549),('OFF',714),('LIGHT',781),('MEDIUM',867),('HEAVY',955),('OFF',1146),('LIGHT',1214),('WARM',1292),('DARK',1367)))+tuple((t,x,LY) for t,x in (('OFF',214),('SPLIT',285),('LEGATO',373),('WALTZ',465),('TANGO',553),('POLKA',642),('\u00bd',895),('1',939),('2',978),('SOFT',1229),('MEDIUM',1316),('LOUD',1405)))

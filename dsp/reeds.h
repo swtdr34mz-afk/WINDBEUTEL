@@ -20,10 +20,7 @@ inline float db(float d) { return std::pow(10.f, d * .05f); }
 static const float SK[11] = {0, 1, 1.585f, 2, 2.585f, 3.17f, 3.70f, 4.32f, 4.91f, 5.49f, 6.49f}, SV[11] = {0, -6.f, -3.2f, -5.f, -4.8f, -4.6f, -6.9f, -14.2f, -22.8f, -27.f, -39.f};
 static const float BF[20] = {40, 60, 80, 110, 160, 220, 300, 400, 520, 680, 880, 1150, 1500, 2000, 2700, 3600, 4800, 6500, 9000, 13000}, BV[20] = {-6, -1.5f, .5f, 1.5f, 6.8f, 10.4f, 11.5f, 15.5f, 14.3f, 11, 9.6f, 5, 6, 1.3f, -4.2f, -4.8f, -5.6f, -8.8f, -15, -31};
 
-/* three instruments: how large the box is (its resonances move with it), how much it colours, how dark the whole is (dB per octave above 900 Hz) */
-struct Box { float size, colour, tilt; };
-enum { BANDONEON, ACCORDION, BASSO, NINST };
-static const Box BOXES[NINST] = {{1.f, 1.f, 0.f}, {.86f, .62f, .55f}, {1.42f, .85f, -1.5f}};
+/* the box: its resonances */
 using C = std::complex<float>;
 inline void fft(std::vector<C> &a, bool inv)
 {
@@ -36,17 +33,17 @@ struct Reeds   /* every tongue, at four pressures, for the opening and the closi
 {
     static constexpr int N = 4096, LO = 24, HI = 112, PR = 4; std::vector<float> t; float sr = 0;
     const float *at(int key, int dir, int p) const { return &t[(size_t)(((std::clamp(key, LO, HI) - LO) * 2 + dir) * PR + p) * (N + 1)]; }
-    void prepare(float s, int inst = BANDONEON)
+    void prepare(float s)
     {
         if (sr == s) return;
-        sr = s; const Box &bx = BOXES[inst]; t.assign((size_t)(HI - LO + 1) * 2 * PR * (N + 1), 0.f); std::vector<C> a(N), c(N);
+        sr = s; t.assign((size_t)(HI - LO + 1) * 2 * PR * (N + 1), 0.f); std::vector<C> a(N), c(N);
         for (int key = LO; key <= HI; ++key) for (int dir = 0; dir < 2; ++dir) {
             const float f = 440.f * std::exp2((key - 69) / 12.f); const int K = std::min(N / 2 - 1, (int)(std::min(14500.f, .45f * s) / f)); std::vector<float> own((size_t)K + 1); Rng r; r.s = (uint32_t)(key * 2 + dir + 11) * 2654435761u; r.uni(); r.uni();
             for (int k = 1; k <= K; ++k) own[(size_t)k] = (r.bi() + r.bi()) * (k < 3 ? 1.2f : 2.9f);
             float norm = 1;
             for (int p = PR - 1; p >= 0; --p) {
                 const float push = (float)p / (PR - 1); std::vector<float> g((size_t)K + 1); double loud = 0;
-                for (int k = 1; k <= K; ++k) { const float lk = std::log2((float)k), fk = f * k; float d = lerpAt(SK, SV, 11, lk) + bx.colour * lerpAt(BF, BV, 20, fk * bx.size) + bx.tilt * std::max(0.f, std::log2(fk / 900.f)) + own[(size_t)k]; d -= (1 - push) * (4.3f * std::log2(1 + k / 5.f) + 1.6f * std::log2(1 + fk / 1800.f)); if (k > 90) d -= (k - 90) * .15f; g[(size_t)k] = db(d); const float w = fk * fk / (fk * fk + 190.f * 190.f) * 1.f / (1 + (fk / 9000.f) * (fk / 9000.f)); loud += (double)(g[(size_t)k] * g[(size_t)k] * w); }
+                for (int k = 1; k <= K; ++k) { const float lk = std::log2((float)k), fk = f * k; float d = lerpAt(SK, SV, 11, lk) + lerpAt(BF, BV, 20, fk) + own[(size_t)k]; d -= (1 - push) * (4.3f * std::log2(1 + k / 5.f) + 1.6f * std::log2(1 + fk / 1800.f)); if (k > 90) d -= (k - 90) * .15f; g[(size_t)k] = db(d); const float w = fk * fk / (fk * fk + 190.f * 190.f) * 1.f / (1 + (fk / 9000.f) * (fk / 9000.f)); loud += (double)(g[(size_t)k] * g[(size_t)k] * w); }
                 if (p == PR - 1) norm = .22f / (float)std::sqrt(loud * .5);
                 /* the overtones start together, as a puff through the slot does: least possible delay for this spectrum */
                 for (int i = 0; i <= N / 2; ++i) { const float x = (float)std::clamp(i, 1, K); const int k = (int)x; float l = std::log(g[(size_t)k]); if (i > K) l -= .02f * (i - K); c[(size_t)i] = c[(size_t)((N - i) % N)] = C(l, 0); }
@@ -61,7 +58,7 @@ struct Reeds   /* every tongue, at four pressures, for the opening and the closi
 
 /* what one key may open: tongues so many semitones away, their share, and how far they are tuned off (1 = as MUSETTE says) */
 struct Register { int n; int semis[3]; float gain[3]; float off[3]; };
-static const Register REGS[NINST] = {{3, {0, 12, 12}, {.74f, 1.f, .8f}, {0, 1.f, -1.35f}}, {3, {0, 0, 0}, {.62f, .80f, .62f}, {-3.f, .12f, 3.2f}}, {3, {-12, 0, 0}, {.92f, .80f, .6f}, {0, .9f, -1.6f}}};
+static const Register REG = {3, {0, 12, 12}, {.74f, 1.f, .8f}, {0, 1.f, -1.35f}};
 
 /* the knobs. At these values the bandoneon is the approved example */
 struct Set { float musette = .35f, bite = .45f, warm = .5f, wood = .5f, air = .40f, buttons = .30f, breath = .5f, shake = 0, life = .5f, sag = 0; };
@@ -70,13 +67,12 @@ struct Key { int key = -1, tag = -1; bool down = false, live = false; Tongue r[3
 
 struct Bellows
 {
-    static constexpr int B = 16, KEYS = 32; const Reeds *reeds = nullptr; int inst = BANDONEON; Set s; float sr = 48000; Key keys[KEYS]; Rng r;
+    static constexpr int B = 16, KEYS = 32; const Reeds *reeds = nullptr; Set s; float sr = 48000; Key keys[KEYS]; Rng r;
     float arm = .6f, P = 0, sway = 0, sw2 = 0, shakePh = 0, turn = 0, turnBy = 1, nf[2][4] = {}, load = 0, hold = 0, shaking = 0; int dir = 0; std::vector<float> box[2]; int bi = 0; float bl[2] = {}, eq[2][6] = {}; bool idle = true;
     /* the arms, when nobody leads them: they swell a little into every phrase */
     bool alone = true; float force = .6f, swell = 1, swellTo = 1, since = 9, rest = 9, expr = 1, wheel = 0, travel = .55f;
-    void prepare(const Reeds &q, int which, float x) { reeds = &q; inst = which; sr = x; for (auto &b : box) b.assign((size_t)(.03f * x), 0.f); quiet(); }
+    void prepare(const Reeds &q, float x) { reeds = &q; sr = x; for (auto &b : box) b.assign((size_t)(.03f * x), 0.f); quiet(); }
     void quiet() { for (auto &k : keys) k = {}; for (auto &b : box) std::fill(b.begin(), b.end(), 0.f); P = load = turn = sway = sw2 = shaking = 0; std::memset(nf, 0, sizeof nf); std::memset(bl, 0, sizeof bl); std::memset(eq, 0, sizeof eq); idle = true; }
-    void take(const Reeds &q, int which) { for (auto &k : keys) if (k.live) { k.down = false; } reeds = &q; inst = which; }
     void push(float x) { arm = x; alone = false; }
     void change(float by = 1) { if (turn <= 0) { turn = 1; turnBy = by; } }      /* the bellows turns round */
     bool sounding() const { for (auto &k : keys) if (k.live && k.pal > .02f) return true; return false; }
@@ -87,11 +83,11 @@ struct Bellows
         if (!k) { k = &keys[0]; for (auto &x : keys) if ((x.down ? 0.f : 1e3f) + x.age > (k->down ? 0.f : 1e3f) + k->age) k = &x; }
         /* the arms */
         const int before = held(); if (leads) { if (before == 0) { if (travel > .62f && rest > .10f && alone) { dir ^= 1; travel = 1 - travel; } if (rest > .30f) { swell = 1 - .36f * s.breath; force = .29f + .53f * vel; } } force += (.29f + .53f * vel - force) * (before ? .35f : .8f); swellTo = 1 + s.breath * (.20f + .30f * r.uni()); since = 0; }
-        const bool again = k->live && k->key == key && k->tag == tag; if (!again) *k = {}; k->key = key; k->tag = tag; k->vel = vel; k->age = 0; k->down = k->live = true; k->bend = bend; k->tuned = tuned; k->lev = lev; k->n = REGS[inst].n; k->wait = s.sag * (.004f + .034f * r.uni()); k->sink = s.sag * (.5f + .5f * r.uni());
+        const bool again = k->live && k->key == key && k->tag == tag; if (!again) *k = {}; k->key = key; k->tag = tag; k->vel = vel; k->age = 0; k->down = k->live = true; k->bend = bend; k->tuned = tuned; k->lev = lev; k->n = REG.n; k->wait = s.sag * (.004f + .034f * r.uni()); k->sink = s.sag * (.5f + .5f * r.uni());
         const float quick = std::exp2(2.2f * (.45f - s.bite));
-        for (int i = 0; i < k->n; ++i) { const Register &g = REGS[inst]; Tongue &t = k->r[i]; t.key = std::clamp(key + g.semis[i], Reeds::LO, Reeds::HI); Rng o; o.s = (uint32_t)(t.key * 5 + i + 3) * 2654435761u; o.uni(); o.uni(); const float f = 440.f * std::exp2((t.key - 69) / 12.f);
+        for (int i = 0; i < k->n; ++i) { const Register &g = REG; Tongue &t = k->r[i]; t.key = std::clamp(key + g.semis[i], Reeds::LO, Reeds::HI); Rng o; o.s = (uint32_t)(t.key * 5 + i + 3) * 2654435761u; o.uni(); o.uni(); const float f = 440.f * std::exp2((t.key - 69) / 12.f);
             t.gain = g.gain[i] * (1 + .10f * o.bi()); t.off = 5.f * g.off[i] * std::pow(262.f / f, .35f) * (i ? 1 + .35f * o.bi() : 1); t.own = 1.3f * o.bi();
-            t.tau = std::clamp(.021f * std::pow(220.f / f, .42f), .007f, .038f) * (1.45f - .75f * vel) * (1 + .18f * r.bi()) * quick * (1 + 1.2f * s.sag); if (!again) { t.ph = i && g.semis[i] == g.semis[i - 1] ? k->r[i - 1].ph + .05f * r.uni() : r.uni(); t.ph -= std::floor(t.ph); t.e = 0; } t.e = std::max(t.e, .045f + .06f * vel); }
+            t.tau = std::clamp(.021f * std::pow(220.f / f, .42f), .007f, .038f) * (1.45f - .75f * vel) * (1 + .18f * r.bi()) * quick * (1 + 1.2f * s.sag) * (leads || vel < .5f ? 1.f : .32f); if (!again) { t.ph = i && g.semis[i] == g.semis[i - 1] ? k->r[i - 1].ph + .05f * r.uni() : r.uni(); t.ph -= std::floor(t.ph); t.e = 0; } t.e = std::max(t.e, leads || vel < .5f ? .045f + .06f * vel : .22f); }      /* (the short tones of the left hand must speak at once) */
         const float side = std::clamp((key - 57) / 26.f, -1.f, 1.f) * .42f + ((key * 7) % 5 - 2) * .03f; k->gl = std::sqrt(.5f * (1 - side)); k->gr = std::sqrt(.5f * (1 + side)); knock(*k, .55f + .45f * vel);
     }
     void noteOff(int tag) { for (auto &x : keys) if (x.live && x.down && x.tag == tag) { x.down = false; if (x.wait > 0) x.live = x.pal > 0; else knock(x, -.5f); } }
@@ -115,7 +111,7 @@ struct Bellows
             if (k.wait > 0) { k.wait -= dt; if (!k.down) k.live = false; if (k.wait > 0) continue; }
             k.age += dt; k.pal += ((k.down ? 1.f : 0.f) - k.pal) * (1 - std::exp(-dt / (k.down ? .006f : .013f))); rush += k.pal; float tone[B] = {}; const float pk_ = std::clamp(p * (1 + .55f * k.push), 0.f, 1.3f), amp = std::pow(pk_, 1.25f) * (1 + 1.1f * bite * std::exp(-k.age / .055f)) * k.lev;
             for (int i = 0; i < k.n; ++i) {
-                Tongue &q = k.r[i]; const float share = i < 2 ? (inst == ACCORDION && i == 1 ? 1.f : 1.f) : inst == ACCORDION ? 1.f : third; if (share <= 0 && q.was <= 0) { q.e = std::min(1.f, q.e + dt * 5); continue; }
+                Tongue &q = k.r[i]; const float share = i < 2 ? 1.f : third; if (share <= 0 && q.was <= 0) { q.e = std::min(1.f, q.e + dt * 5); continue; }
                 const float f0 = 440.f * std::exp2((q.key + k.bend + k.tuned - 69) / 12.f), hold_ = std::clamp(pk_ * 2.2f, .25f, 1.15f);
                 if (k.down) q.e += dt / q.tau * hold_ * q.e * (1 - q.e) * 1.25f; else q.e *= std::exp(-dt / std::clamp(3.2f / f0, .011f, .034f)); q.e = std::min(q.e, 1.f);
                 q.drift += slow * (r.bi() * 5.f * life - q.drift); const float deep = std::clamp((64 - q.key) / 30.f, 0.f, 1.2f);
@@ -134,7 +130,7 @@ struct Bellows
         /* the box: thin wood close to the ears, two halves that answer each other */
         const float leak = hissBy * (.0011f * p * (1 + .5f * std::min(rush, 4.f)) + (turn > 0 ? .004f * turnBy * std::sin(TAU * .5f * std::clamp(turn, 0.f, 1.f)) : 0)); const int S = (int)box[0].size(); static const float TT[5] = {.0013f, .0031f, .0057f, .0092f, .0148f}, TG[5] = {.30f, -.22f, .24f, .16f, -.13f};
         /* WOOD: more or less of its two resonances; WARM: the scale between bright and dark. In the middle both do nothing */
-        const float wd = (s.wood - .5f) * 2, wa = (s.warm - .5f) * 2, sz = BOXES[inst].size; const float f1 = 2 * std::sin(.5f * TAU * 440.f / sz / sr), f2 = 2 * std::sin(.5f * TAU * std::min(.2f * sr, 1500.f / sz) / sr), w1 = wd > 0 ? 1.1f * wd : .55f * wd, w2 = wd > 0 ? .7f * wd : .45f * wd, lpk = 1 - std::exp(-TAU * 1500.f / sr), hi = wa > 0 ? 1 / (1 + 2.4f * wa) : 1 - 1.1f * wa, lpk2 = 1 - std::exp(-TAU * 190.f / sr), lo = wa > 0 ? .35f * wa : .3f * wa, even = (inst == ACCORDION ? 1.32f : inst == BASSO ? 1.12f : 1.f) / (1 + .62f * std::max(0.f, wd) + .34f * std::max(0.f, wa));      /* even: turning them does not make it louder */
+        const float wd = (s.wood - .5f) * 2, wa = (s.warm - .5f) * 2; const float f1 = 2 * std::sin(.5f * TAU * 440.f / sr), f2 = 2 * std::sin(.5f * TAU * std::min(.2f * sr, 1500.f) / sr), w1 = wd > 0 ? 1.1f * wd : .55f * wd, w2 = wd > 0 ? .7f * wd : .45f * wd, lpk = 1 - std::exp(-TAU * 1500.f / sr), hi = wa > 0 ? 1 / (1 + 2.4f * wa) : 1 - 1.1f * wa, lpk2 = 1 - std::exp(-TAU * 190.f / sr), lo = wa > 0 ? .35f * wa : .3f * wa, even = 1 / (1 + .62f * std::max(0.f, wd) + .34f * std::max(0.f, wa));      /* even: turning them does not make it louder */
         for (int j = 0; j < n; ++j) {
             float air[2]; for (int c = 0; c < 2; ++c) { float *z = nf[c]; const float h = r.bi(); z[0] += .062f * (h - z[0]); z[1] += .062f * (z[0] - z[1]); z[2] += .012f * (z[1] - z[2]); air[c] = (z[1] - z[2]) * leak * 14.f; }
             L[j] += air[0]; R[j] += air[1]; box[0][(size_t)bi] = L[j]; box[1][(size_t)bi] = R[j]; float e[2] = {0, 0};

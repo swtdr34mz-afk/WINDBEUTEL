@@ -5,7 +5,7 @@
 struct Ev { double t; int key; float vel; bool on; };
 int main(int c, char **v)
 {
-    static wb::Reeds reeds; reeds.prepare(48000); wb::Bellows b; b.prepare(reeds, wb::BANDONEON, 48000); pk::Reverb room; room.init(48000); room.set(48000, .20f, .25f, .45f, .42f);
+    static wb::Reeds reeds; reeds.prepare(48000); wb::Bellows b; b.prepare(reeds, 48000); pk::Reverb room; room.init(48000); room.set(48000, .20f, .25f, .45f, .42f);
     std::vector<Ev> e; std::vector<std::pair<double, float>> arm; std::vector<double> turns; double t0 = .3; const double q = 60 / 66.;
     auto note = [&](double t, double d, int k, float vel) { e.push_back({t, k, vel, true}); e.push_back({t + d, k, vel, false}); };
     /* alone */

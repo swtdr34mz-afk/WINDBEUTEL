@@ -1,6 +1,6 @@
 # WINDBEUTEL
 
-A bandoneon, an accordion and a bass accordion on one real bellows. Every steel reed is calculated, no samples. Play the melody with one hand, the left hand finds the chords and plays along: held, or as a waltz, a tango, a polka.
+An old bandoneon on a real bellows. Every steel reed is calculated, no samples. Play the melody with one hand, the left hand finds the chords and plays along: held, or as a waltz, a tango, a polka. Choose a key and the white keys play its scale.
 
 ![The panel](docs/panel.jpg)
 

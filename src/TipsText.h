@@ -3,16 +3,18 @@
 #include "SwtdHelp.h"
 
 static const swtd::TipText kTips[] = {
-    { "INSTRUMENT", u8"BANDONEON: two reeds an octave apart, dark and nasal. ACCORDION: three reeds in unison that beat against each other. BASS: the big box, reeds an octave down." },
     { "OCT", u8"Everything one or two octaves lower. It moves only the right hand." },
     { "SAG", u8"A tired player: every tone a little late, a little low at first. Off, light, medium, heavy. It belongs to your playing, not to the sound." },
     { "TAPE", u8"Recorded on tape: warmer, darker, loud moments bend softly. Off, light, warm, dark. No hiss, no crackle." },
     { "LEFT HAND", u8"You play the melody, the left hand plays along. LEGATO: chords held under the melody, they change with it. WALTZ: bass, chord, chord. TANGO and POLKA: the same in four and in two. SPLIT: you play it yourself, with the keys below middle C." },
-    { "KEY", u8"The key of the chords. AUTO listens to your melody and finds it after a few tones. If a chord sounds wrong to you, choose the key yourself." },
-    { "PACE", u8"The beat of the left hand against the tempo of your song: half, as it is, or double. When the song stands still, your first tone is the one." },
+    { "KEY", u8"The key for both hands. Choose one, and the white keys play its scale from middle C on: no wrong tones. AUTO: every key sounds as itself, and the left hand finds the key by listening." },
+    { "SCALE KIND", u8"The scale in this key, for the melody and for the chords. HARMONIC is the minor of the old tangos." },
+    { "SCALE", u8"On: with a KEY chosen the white keys are the scale, middle C is its root, the black keys are silent. Off: every key sounds as itself, only the left hand keeps to the scale." },
+    { "BLACK KEYS", u8"Five tones of the scale lie on the five black keys instead, the white keys are silent." },
+    { "PACE", u8"The beat of the left hand against the tempo of your song: half, as it is, or double. When the song stands still, your first tone is the one, and it follows how fast you play." },
     { "LEFT LEVEL", u8"How loud the left hand is against the melody." },
     { "MPE", u8"Pressure and bend for every finger on its own (bend range 48). Off: channel pressure and a bend of 2." },
-    { "MUSETTE", u8"How far the reeds of one key are tuned apart. 0: they stand still. Up: they swell against each other, on the ACCORDION like in a Paris dance hall. Past the middle the BANDONEON gets a third reed." },
+    { "MUSETTE", u8"How far the reeds of one key are tuned apart. 0: they stand still. Up: they swell against each other. Past the middle a third reed joins in, like in a Paris dance hall." },
     { "BITE", u8"How the reed starts. Down: it swells in slowly. Up: it snaps, like a short jerk with the knee." },
     { "WARM", u8"Dark or bright. In the middle it does nothing." },
     { "WOOD", u8"How much the wooden box colours the tone. In the middle it is the box as it was built." },

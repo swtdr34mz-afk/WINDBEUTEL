@@ -98,7 +98,7 @@ void Control::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDet
 
 Bead::Bead(Panel &p, int i, int pr, int w) : index(i), param(pr), panel(p) { setBounds((int)BEAD_X[i] - 20, (int)BEAD_Y[i] - 20, w, 40); setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(DEF[pr].name); }
 void Bead::step(float dt) { if (lamp.towards(on() ? .95f : 0.0f, dt, 16, 16)) repaint(); }
-bool Bead::on() const { return panel.proc.value(param) > .5f; }
+bool Bead::on() const { const auto &p = panel.proc; return p.value(param) > .5f && (param == MPE || p.whole(KEY) > 0) && (param != BLACK || p.value(SCALE) > .5f); }      /* a lamp that does nothing is dark */
 void Bead::paint(juce::Graphics &g)
 {
     { juce::Graphics::ScopedSaveState k(g); g.addTransform(juce::AffineTransform::translation((float)-getX(), (float)-getY())); lamp.draw(g, lamp.shown); }
@@ -108,7 +108,8 @@ void Bead::paint(juce::Graphics &g)
 void Bead::mouseDown(const juce::MouseEvent &e)
 {
     auto *p = panel.proc.param(param); if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; }
-    swtd::gestureTouch(this, p); p->setValueNotifyingHost(on() ? 0.0f : 1.0f); panel.say(juce::String(DEF[param].name) + "   " + shownAs(param, panel.proc.value(param)));
+    const bool to = !on(); auto turn = [&](int q, bool v) { auto *w = panel.proc.param(q); if ((w->getValue() > .5f) != v) { swtd::gestureTouch(this, w); w->setValueNotifyingHost(v ? 1.0f : 0.0f); } };
+    if (to && param != MPE) { if (panel.proc.whole(KEY) == 0) panel.chooseScale(panel.proc.whole(KIND)); turn(SCALE, true); } turn(param, to); panel.say(juce::String(DEF[param].name) + "   " + (to ? "ON" : "OFF"));
 }
 
 Word::Word(Panel &p, int i, int pr, int v) : index(i), param(pr), value(v), panel(p) { setBounds(juce::Rectangle<int>((int)WORD_W[i], 40).withCentre({ (int)WORD_X[i], (int)WORD_Y[i] })); setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(juce::String(DEF[pr].name) + " " + shownAs(pr, (float)v)); }
@@ -122,24 +123,29 @@ void Word::paint(juce::Graphics &g)
 }
 void Word::mouseDown(const juce::MouseEvent &e) { if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param)); return; } panel.choose(param, value); if (param == SAG) winsize::keep("sag", value); }
 
-KeyBox::KeyBox(Panel &p) : panel(p) { setBounds((int)KEYSLOT[0], (int)KEYSLOT[1], (int)KEYSLOT[2], (int)KEYSLOT[3]); setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle("KEY"); }
-juce::String KeyBox::text() const
+Slot::Slot(Panel &p, int pr, const float *b) : param(pr), panel(p) { setBounds((int)b[0], (int)b[1], (int)b[2], (int)b[3]); setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(DEF[pr].name); }
+juce::String Slot::text() const
 {
-    if (const int k = panel.proc.whole(KEY); k > 0) return keyName(k - 1);
-    const int h = panel.proc.whole(LEFT) >= L_LEGATO ? panel.proc.heardKey() : -1; return h < 0 ? juce::String("AUTO") : "AUTO   " + keyName(h).upToFirstOccurrenceOf(" ", false, false) + (h >= 12 ? "m" : "");
+    if (param == KIND || panel.proc.whole(KEY) > 0) return shownAs(param, panel.proc.value(param));
+    const int h = panel.proc.whole(LEFT) >= L_LEGATO ? panel.proc.heardKey() : -1; return h < 0 ? juce::String("AUTO") : "AUTO  " + juce::String(toneName(h)) + (h >= 12 ? "m" : "");
 }
-void KeyBox::step() { if (auto t = text(); t != seen) { seen = t; repaint(); } else if (panel.proc.midiLearn.isLearning(panel.proc.param(KEY)->getParameterIndex())) repaint(); }
-void KeyBox::paint(juce::Graphics &g)
+float Slot::level() const { return param == KIND && panel.proc.whole(KEY) == 0 ? .42f : 1; }      /* without a key the scale waits */
+void Slot::step() { if (auto t = text(); t != seen || std::abs(level() - lit) > .01f) { seen = t; lit = level(); repaint(); } else if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint(); }
+void Slot::paint(juce::Graphics &g)
 {
-    if (isMouseOver()) { g.setColour(AMBER.withAlpha(.10f)); g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(3), 6); }
-    panel.hotText(g, text(), getLocalBounds().toFloat().getCentre(), 18.5f, .055f, 1, (float)getWidth() - 14);
-    if (panel.proc.midiLearn.isLearning(panel.proc.param(KEY)->getParameterIndex())) { g.setColour(HOT); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(2), 6, 2); }
+    if (isMouseOver()) { g.setColour(AMBER.withAlpha(.10f)); g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(3), 8); }
+    panel.hotText(g, text(), getLocalBounds().toFloat().getCentre(), 20, .055f, level(), (float)getWidth() - 14);
+    if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(HOT); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(2), 8, 2); }
 }
-void KeyBox::mouseDown(const juce::MouseEvent &e)
+void Slot::mouseDown(const juce::MouseEvent &e)
 {
-    if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(KEY)); return; }
-    juce::PopupMenu m, a[2]; const int now = panel.proc.whole(KEY); m.addItem(1, "Auto: it listens to your melody", true, now == 0); for (int k = 0; k < 24; k++) a[k / 12].addItem(k + 2, keyName(k), true, now == k + 1); m.addSubMenu("Major", a[0], true, nullptr, now >= 1 && now <= 12); m.addSubMenu("Minor", a[1], true, nullptr, now > 12);
-    juce::Component::SafePointer<Panel> to(&panel); m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [to](int r) { if (to != nullptr && r > 0) to->choose(KEY, r - 1); });
+    if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param)); return; }
+    juce::PopupMenu m; const int now = panel.proc.whole(param), n = (int)DEF[param].hi; for (int i = 0; i <= n; i++) { m.addItem(i + 1, param == KEY && i == 0 ? juce::String("Auto: every key as it is, the left hand listens") : shownAs(param, (float)i), true, i == now); if (param == KEY && i == 0) m.addSeparator(); }
+    juce::Component::SafePointer<Slot> me(this); m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [me](int r) { if (me == nullptr || r < 1) return; if (me->param == KIND) me->panel.chooseScale(r - 1); else me->panel.choose(KEY, r - 1); });
+}
+void Slot::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)
+{
+    const int d = swtd::wheelSteps(this, w), n = (int)DEF[param].hi + 1; if (d != 0) { const int to = ((panel.proc.whole(param) - d) % n + n) % n; panel.choose(param, to); }
 }
 
 /* ---- the picture */
@@ -199,14 +205,14 @@ void Scene::paint(juce::Graphics &g)
     if (shownFlame > .01f) { const float r = 64 + 8 * shownFlame; juce::ColourGradient c(Colour(0xffffb050).withAlpha(.05f + .15f * shownFlame), FLAME_X, FLAME_Y, Colour(0x00ff8020), FLAME_X + r, FLAME_Y, true); g.setGradientFill(c); g.fillEllipse(FLAME_X - r, FLAME_Y - r, 2 * r, 2 * r); }
 }
 
-Panel::Panel(WindbeutelProcessor &p) : proc(p), scene(*this), key(*this)
+Panel::Panel(WindbeutelProcessor &p) : proc(p), scene(*this), key(*this, KEY, KEYSLOT), kind(*this, KIND, SCALESLOT)
 {
     setSize(W, H); setOpaque(true);
     { const auto m = pics::data("AmaranteRegular_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
     scene.setBounds(0, SCENE_Y0, W, SCENE_H); addAndMakeVisible(scene);
-    auto bead = [&](int pr, int w) { addAndMakeVisible(beads.add(new Bead(*this, beads.size(), pr, w))); }; bead(MPE, 66); addAndMakeVisible(key);
+    auto bead = [&](int pr, int w) { addAndMakeVisible(beads.add(new Bead(*this, beads.size(), pr, w))); }; bead(SCALE, 82); bead(BLACK, 118); bead(MPE, 66); addAndMakeVisible(key); addAndMakeVisible(kind);
     for (int i = 0; i < 12; i++) { auto *c = controls.add(new Control(*this, i, rowK[i])); c->setBounds(juce::roundToInt(KNOB_X[i]) - Control::SIDE / 2, juce::roundToInt(KNOB_Y) - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
-    { int i = 0; auto row = [&](int pr, int n) { for (int v = 0; v < n; v++) addAndMakeVisible(words.add(new Word(*this, i++, pr, v))); }; row(OCT, 3); row(SAG, 4); row(TAPE, 4); row(LEFT, 6); row(PACE, 3); row(LEVEL, 3); row(INST, 3); jassert(i == WORDS); }
+    { int i = 0; auto row = [&](int pr, int n) { for (int v = 0; v < n; v++) addAndMakeVisible(words.add(new Word(*this, i++, pr, v))); }; row(OCT, 3); row(SAG, 4); row(TAPE, 4); row(LEFT, 6); row(PACE, 3); row(LEVEL, 3); jassert(i == WORDS); }
     help.withZoom().withManual(kManual, "WINDBEUTEL"); help.setBounds(HELP_X - 14, HEAD_Y - 14, 28, 28); addAndMakeVisible(help); kofi.setBounds(CUP_X - 14, HEAD_Y - 14, 28, 28); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(2, 5)); entry.setFont(font(21)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff120a04)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, HOT); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
@@ -266,8 +272,10 @@ void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Ti
 void Panel::choose(int pr, int v)
 {
     auto *p = proc.param(pr); const float to = p->convertTo0to1((float)v); if (std::abs(to - p->getValue()) > 1e-6f) { swtd::gestureTouch(this, p); p->setValueNotifyingHost(to); }
-    say(pr == INST ? shownAs(pr, (float)v) : juce::String(DEF[pr].name) + "   " + shownAs(pr, (float)v));
+    say(juce::String(DEF[pr].name) + "   " + shownAs(pr, (float)v));
 }
+/* a scale needs a key: without one it takes the tone the left hand has heard, else the simplest */
+void Panel::chooseScale(int v) { if (proc.whole(KEY) == 0) choose(KEY, 1 + (proc.heardKey() >= 0 ? proc.heardKey() % 12 : v == scales::MAJOR ? 0 : 9)); choose(KIND, v); say(juce::String(toneName(proc.whole(KEY) - 1)) + "   " + shownAs(KIND, (float)v)); }
 /* the row: the built-in sounds, then the player's own */
 void Panel::step(int d)
 {
@@ -325,7 +333,7 @@ void Cup::paint(juce::Graphics &g)
 }
 void Panel::tick(float dt)
 {
-    scene.step(dt); key.step(); for (auto *w : words) w->step(dt); for (auto *b : beads) b->step(dt);
+    scene.step(dt); key.step(); kind.step(); for (auto *w : words) w->step(dt); for (auto *b : beads) b->step(dt);
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c->param == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }
@@ -345,7 +353,7 @@ WindbeutelEditor::WindbeutelEditor(WindbeutelProcessor &p) : AudioProcessorEdito
         swtd::Found f; if (auto *k = dynamic_cast<wb_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<wb_ui::Bead *>(&c)) f.label = DEF[b->param].name;
         else if (auto *w = dynamic_cast<wb_ui::Word *>(&c)) f.label = DEF[w->param].name;
-        else if (dynamic_cast<wb_ui::KeyBox *>(&c)) f.label = "KEY";
+        else if (auto *q = dynamic_cast<wb_ui::Slot *>(&c)) f.label = DEF[q->param].name;
         else if (&c == &panel) f.label = panel.at(at);
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);
