@@ -22,7 +22,7 @@ static const swtd::ManLine kManual[] = {
     { 'P', "You need only one hand: play the melody, and the left hand listens, looks for the chord that carries your tone and plays along. Nothing to prepare.", "" },
     { 'R', "LEGATO", "Chords held under the melody. They change when your tone asks for it, not with every quick one." },
     { 'R', "WALTZ", "Three beats: bass, chord, chord." },
-    { 'R', "TANGO", "Four beats, short and strict, every second bar with the old 3-3-2." },
+    { 'R', "TANGO", "Four short, strict strokes, one and three heavy, and a little drag into the next bar." },
     { 'R', "POLKA", "Two beats: bass, chord, bass, chord." },
     { 'R', "PACE", "Half, normal or double time against your song. If the song stands still, your first tone is the one and it follows how fast you play." },
     { 'R', "LEVEL", "How loud the left hand is." },

@@ -41,7 +41,7 @@ private:
     struct Out { int key = -1; double until = 0; };
     struct Hit { float at; int what; float len, level; };      /* what: 1 the root, 2 the other bass, 4 the chord */
     Tone held[12], recent[4]; int ri = 0; Out out[VOICES]; float hist[12] = {}, fresh = 99, silent = 99, since = 0; bool news = false; double beat = 0, done = 0, shift = 0; int bars = 0, lastStyle = -1; bool ran = false; float lastPace = 1;
-    double time = 0, struck = -9, period = .5, wants = .5; float gaps[8] = {}; int gi = 0; bool hit = false;
+    double time = 0, struck = -9, period = .5, wants = .5; float gaps[8] = {}; int gi = 0; bool hit = false; double first = 0, played = -9; float votes = 0; bool settled = false;
     LeftHand with() const { LeftHand l; l.style = style; l.fixed = fixed; l.pace = pace; l.life = life; l.scale = scale; return l; }
     static int mod(int k) { return ((k % 12) + 12) % 12; }
     static bool inside(int iv, int kind) { return iv == 0 || iv == (kind == MIN ? 3 : 4) || iv == 7 || (kind == DOM && iv == 10); }
@@ -100,9 +100,9 @@ private:
     static int pattern(int style, const Hit *&h, double &cycle, double &bar)
     {
         static const Hit W[] = {{0, 1, .88f, 1.f}, {1, 4, .40f, .80f}, {2, 4, .36f, .70f}, {3, 2, .88f, .94f}, {4, 4, .40f, .80f}, {5, 4, .36f, .70f}};
-        static const Hit T[] = {{0, 5, .52f, 1.f}, {1, 4, .34f, .68f}, {2, 6, .48f, .90f}, {3, 4, .34f, .72f}, {4, 5, .95f, 1.f}, {5.5f, 6, .85f, .92f}, {7, 5, .42f, .85f}, {7.5f, 4, .40f, .60f}};
+        static const Hit T[] = {{0, 5, .50f, 1.f}, {1, 4, .30f, .66f}, {2, 6, .46f, .92f}, {3, 4, .30f, .70f}, {3.5f, 4, .30f, .52f}};      /* marcato: four short strokes, one and three heavy, and the little drag into the next bar. Every bar the same */
         static const Hit P[] = {{0, 1, .42f, 1.f}, {.5f, 4, .24f, .78f}, {1, 2, .42f, .94f}, {1.5f, 4, .24f, .74f}};
-        if (style == WALTZ) { h = W; cycle = 6; bar = 3; return 6; } if (style == TANGO) { h = T; cycle = 8; bar = 4; return 8; } h = P; cycle = 2; bar = 2; return 4;
+        if (style == WALTZ) { h = W; cycle = 6; bar = 3; return 6; } if (style == TANGO) { h = T; cycle = 4; bar = 4; return 5; } h = P; cycle = 2; bar = 2; return 4;
     }
     /* the song stands still: the left hand goes by the player. From the gaps between his last tones it finds the beat they are whole, half or dotted ones of, near the tempo of the song; and it leans on every tone that falls close to a beat */
     void follow(double song, double least)
@@ -112,21 +112,26 @@ private:
             static const float V[] = {.5f, 1, 1.5f, 2, 3, 4, .25f, .75f}, C[] = {0, .05f, .02f, 0, -.05f, -.10f, -.25f, -.20f}; auto fit = [&](double P) { double e = 0; for (int i = 0; i < used; ++i) { double m = -.3; for (int k = 0; k < 8; ++k) { const double x = (g[i] - V[k] * P) / (.030 + .035 * g[i]); m = std::max(m, std::exp(-.5 * x * x) + C[k]); } e += m * (1 - .08 * i); } const double a = std::log2(P / song); return e / used - .32 * a * a; };
             double best = fit(wants) + .16, at = wants;      /* it only changes its mind for a much better one; close by it glides */
             for (double P = std::max(song * .55, least); P <= song * 1.7; P *= 1.012) { const double e = fit(P) + (std::fabs(P / wants - 1) < .08 ? .16 : 0); if (e > best) { best = e; at = P; } }
-            wants = at; }
-        const double near_ = std::round(beat * 2) / 2, off = beat - near_; const bool whole = std::fabs(near_ - std::round(near_)) < .01; const double pull = std::exp(-.5 * off * off / (.16 * .16)) * (whole ? .45 : .22); beat -= off * pull;      /* (what has been struck is not struck again: `done` stays) */
+            const bool other = std::fabs(at / wants - 1) > .03; wants = at;
+            if (!settled || other) { period = wants; if (!settled) { beat = (time - first) / period; votes = 0; } settled = settled || !other; done = beat - .02; } }      /* a new tempo is counted from the very first tone: that was the one */
+        double near_ = std::round(beat * 2) / 2, off = beat - near_; const bool whole = std::fabs(near_ - std::round(near_)) < .01;
+        votes = .84f * votes + (std::fabs(off) < .17 ? (whole ? 1.f : -1.f) * std::min(1.f, .5f + .5f * (float)(gaps[(gi - 1) % 8] / period)) : 0);      /* tunes sit on the beat, not between: if most tones fall between, the hand is half a beat off */
+        if (votes < -1.6f) { beat += .5; done = beat - .02; votes = 0; near_ = std::round(beat * 2) / 2; off = beat - near_; }
+        const double pull = std::exp(-.5 * off * off / (.16 * .16)) * (std::fabs(near_ - std::round(near_)) < .01 ? .45 : .22); beat -= off * pull;      /* (what has been struck is not struck again: `done` stays) */
     }
     template <class On, class Off> void rhythm(float dt, bool any, const Clock &c, On &on, Off &off)
     {
         const Hit *h; double cycle, bar; const int n = pattern(style, h, cycle, bar); const bool free = !c.runs; const double song = 60 / (std::max(20., c.bpm) * pace); if (free && going) { follow(song, style == POLKA ? .30 : .27); period += (wants - period) * (1 - std::exp(-dt / .18)); } else period = wants = song; const double per = 1 / period, was = beat; if (lastStyle != style || ran != c.runs || lastPace != pace) { stop(on, off); lastStyle = style; ran = c.runs; lastPace = pace; }
         if (!going) {
             if (!any) return;
-            going = true; now = {}; bars = 0; gi = 0; hit = false;      /* the first tone is the one: of the song's bar if that has the same number of beats, else of the nearest beat */
+            going = true; now = {}; bars = 0; gi = 0; hit = false; first = time; votes = 0; settled = false; played = -9;      /* the first tone is the one: of the song's bar if that has the same number of beats, else of the nearest beat */
             if (c.runs) { const double p = c.ppq * pace; const bool same = pace == 1 && c.beats > 0 && std::fmod(c.beats, bar) == 0; shift = same ? c.bar : std::round(p); beat = p - shift; done = beat - .25; } else { shift = 0; beat = 0; done = -.01; } }
         else { beat = c.runs ? c.ppq * pace - shift : beat + dt * per; if (std::fabs(beat - was) > .5 + 4 * dt * per) { for (int v = 0; v < VOICES; ++v) put(v, -1, 0, 0, 0, on, off); done = beat - .02; } }      /* the song jumped */
         for (int v = 0; v < VOICES; ++v) if (out[v].key >= 0 && beat >= out[v].until) put(v, -1, 0, 0, 0, on, off);
         const double late = .016 * per, wide = .012 * per * life;      /* a hair behind the melody, so that it hears it first */
         for (long q = (long)std::floor((done - 1) / cycle); q <= (long)std::floor(beat / cycle); ++q) for (int i = 0; i < n; ++i) {
             const double at = q * cycle + h[i].at, t = at + late + wide * dice((uint32_t)(q * 16 + i)); if (t <= done || t > beat) continue;
+            if (free && time - played < .11) continue; played = time;      /* after a correction not twice in a row */
             const double inBar = at - bar * std::floor(at / bar + 1e-6);
             if (inBar < .01) { if (!any && silent * per > 1) { stop(on, off); return; } turnHere = true; }
             const Chord old = now; if (now.root < 0) now = choose(0); else if (inBar < .01) { ++bars; now = choose(bars < 2 ? .15f : .15f - .14f * (float)(bars - 1)); } else if (how(now) < (style == WALTZ ? -.75f : .30f) && fresh > (style == WALTZ ? .05f : .002f)) now = choose(style == WALTZ ? .35f : .12f); if (!(now == old)) bars = 0;

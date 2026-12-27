@@ -1,7 +1,7 @@
 # HANDOFF - WINDBEUTEL (free reeds, all calculated, no samples)
 
-**State 27.12.2026:** test version 2 for Windows out for judgement (PR 1, `test` + `hold`). Not released.
-**Next (from 28.12.):** the MOVEMENT of the bellows is not good enough yet for the owner (sound of the bandoneon is). Then his verdict on tango, polka and the scales. Before release: skill `swtdr34mz-plugin-pruefer`, website card, manual, Discord text for the postman. Release only when the owner says so.
+**State 27.12.2026:** test version 3 for Windows out for judgement (tango as a plain marcato, every bar the same; the free beat is counted from the first tone) (PR 1, `test` + `hold`). Not released.
+**Next (from 28.12.):** the MOVEMENT of the bellows is not good enough yet for the owner (sound of the bandoneon is). TAPE does not fit here, the owner wants something else in its place: AGE (how worn the instrument is) suggested, no answer yet. Then his verdict on the tango. Before release: skill `swtdr34mz-plugin-pruefer`, website card, manual, Discord text for the postman. Release only when the owner says so.
 
 **Decided**
 - Bandoneon only. Accordion and bass were in test version 1 and sounded bad, perhaps plugins of their own one day (their numbers: `dsp/reeds.h` in commit 756318e). INIT = accepted listening example 1, do not change its sound (`tools/render.cpp` renders it).
