@@ -7,5 +7,5 @@ V=(.35,.45,.62,.55,.40,.30,.60,.0,.50,.38,.45,.72); ANG=[math.radians(-135+270*j
 LIT_HOLES=[(i,j) for i,v in enumerate(V) for j in range(19) if v>0 and j<=round(v*18)]
 SLOT=(1166,12,1456,46); NAME=(545,30); HX1,HX2=318,356; HY=29
 SWT=(('SCALE',897,HY),('BLACK KEYS',118,WY),('MPE',268,WY)); KEYSLOT=(753,12,853,46); SCALESLOT=(980,12,1120,46)
-HEADS=(('KEY',716,HY),('OCT',415,WY),('SAG',655,WY),('AGE',1076,WY),('LEFT HAND',120,LY),('PACE',833,LY),('LEVEL',1151,LY))
-WORDS=tuple((t,x,WY) for t,x in (('0',464),('\u22121',504),('\u22122',549),('OFF',714),('LIGHT',781),('MEDIUM',867),('HEAVY',955),('NEW',1144),('OLD',1213),('WORN',1289),('RUIN',1369)))+tuple((t,x,LY) for t,x in (('OFF',214),('SPLIT',285),('LEGATO',373),('WALTZ',465),('TANGO',553),('POLKA',642),('\u00bd',895),('1',939),('2',978),('SOFT',1229),('MEDIUM',1316),('LOUD',1405)))
+HEADS=(('KEY',716,HY),('OCT',415,WY),('SAG',655,WY),('AGE',1076,WY),('LEFT HAND',121,LY),('CHORDS',732,LY),('PACE',950,LY),('LEVEL',1165,LY))
+WORDS=tuple((t,x,WY) for t,x in (('0',464),('\u22121',504),('\u22122',549),('OFF',714),('LIGHT',781),('MEDIUM',867),('HEAVY',955),('NEW',1144),('OLD',1213),('WORN',1289),('RUIN',1369)))+tuple((t,x,LY) for t,x in (('OFF',217),('SPLIT',282),('LEGATO',364),('WALTZ',450),('TANGO',532),('POLKA',615),('1',802),('2',836),('3',871),('\xbd',1009),('1',1047),('2',1081),('SOFT',1241),('MEDIUM',1322),('LOUD',1405)))
