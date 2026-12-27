@@ -11,7 +11,7 @@ static const swtd::TipText kTips[] = {
     { "SCALE KIND", u8"The scale in this key, for the melody and for the chords. HARMONIC is the minor of the old tangos." },
     { "SCALE", u8"On: with a KEY chosen the white keys are the scale, middle C is its root, the black keys are silent. Off: every key sounds as itself, only the left hand keeps to the scale." },
     { "BLACK KEYS", u8"Five tones of the scale lie on the five black keys instead, the white keys are silent." },
-    { "PACE", u8"The beat of the left hand against the tempo of your song: half, as it is, or double. When the song stands still, your first tone is the one, and it follows how fast you play." },
+    { "PACE", u8"The beat of the left hand against the tempo of your song: half, as it is, or double. When the song stands still, your first tone is the one." },
     { "LEFT LEVEL", u8"How loud the left hand is against the melody." },
     { "MPE", u8"Pressure and bend for every finger on its own (bend range 48). Off: channel pressure and a bend of 2." },
     { "MUSETTE", u8"How far the reeds of one key are tuned apart. 0: they stand still. Up: they swell against each other. Past the middle a third reed joins in, like in a Paris dance hall." },

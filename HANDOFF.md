@@ -1,7 +1,7 @@
 # HANDOFF - WINDBEUTEL (free reeds, all calculated, no samples)
 
-**State 27.12.2026:** test version 3 for Windows out for judgement (tango as a plain marcato, every bar the same; the free beat is counted from the first tone) (PR 1, `test` + `hold`). Not released.
-**Next (from 28.12.):** the MOVEMENT of the bellows is not good enough yet for the owner (sound of the bandoneon is). TAPE does not fit here, the owner wants something else in its place: AGE (how worn the instrument is) suggested, no answer yet. Then his verdict on the tango. Before release: skill `swtdr34mz-plugin-pruefer`, website card, manual, Discord text for the postman. Release only when the owner says so.
+**State 28.12.2026:** test version 4 for Windows out for judgement (PR 1, `test` + `hold`): waltz as in test version 1 again. Not released.
+**Next:** AGE instead of TAPE (agreed: NEW, OLD, WORN, RUIN), then the MOVEMENT of the bellows, which is not good enough yet for the owner. Before release: skill `swtdr34mz-plugin-pruefer`, website card, manual, Discord text for the postman. Release only when the owner says so.
 
 **Decided**
 - Bandoneon only. Accordion and bass were in test version 1 and sounded bad, perhaps plugins of their own one day (their numbers: `dsp/reeds.h` in commit 756318e). INIT = accepted listening example 1, do not change its sound (`tools/render.cpp` renders it).
@@ -12,7 +12,7 @@
 
 **Code**
 - `dsp/reeds.h`: `Reeds` (tables), `Bellows` (common air, turning round, 32 keys; `lev` and `leads=false` for the accompaniment).
-- `dsp/left.h`: `LeftHand`: key (Krumhansl, prefers white keys at first), `choose()` (how the melody fits the chord + what the chord usually does + where it came from), `legato()`, `rhythm()` with the patterns. In a song whose bar fits it follows the bars, else the first tone is the one. Song standing still: `follow()` takes tempo and beat from the player. Test version 1: tango and polka could not keep up (reeds took 150 ms for tones of 120 ms, fixed 120 BPM, chords only every two beats). WALTZ and LEGATO were fine, leave their chords alone.
+- `dsp/left.h`: `LeftHand`: key (Krumhansl, prefers white keys at first), `choose()` (how the melody fits the chord + what the chord usually does + where it came from), `legato()`, `rhythm()` with the patterns. In a song whose bar fits it follows the bars, else the first tone is the one. Song standing still: the song's tempo, steady. Do NOT let it follow the player's tempo: tried in test versions 2 and 3, it staggered and spoiled the waltz. Test version 1: tango and polka could not keep up (reeds took 150 ms for tones of 120 ms, chords only every two beats, tango with a 3-3-2 every second bar). WALTZ and LEGATO were liked as they were in test version 1: every stroke must stay the same (`tools/wb_test.cpp` guards the time).
 - `src/PluginProcessor.cpp`: `accompany()`, `chord()` = SPLIT. `src/PluginEditor.cpp`: Scene (41 places of the bellows, melting), Slot (key, scale), Word, Control.
 - `src/Keys.h` and `res/gui/` are made by `tools/design/assets.py`, do not edit.
 

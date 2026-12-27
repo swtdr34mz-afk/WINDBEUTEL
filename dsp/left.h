@@ -23,25 +23,23 @@ struct LeftHand
     void noteOn(int k)
     {
         for (auto &h : held) if (h.key == k) h.key = -1;
-        Tone *t = &held[0]; for (auto &h : held) { if (h.key < 0) { t = &h; break; } if (h.age > t->age) t = &h; } *t = {k, 0}; hist[mod(k)] += .5f; listen(); if (time - struck > .07) { gaps[gi++ % 8] = (float)(time - struck); struck = time; hit = true; } fresh = 0; news = true; silent = 0;
+        Tone *t = &held[0]; for (auto &h : held) { if (h.key < 0) { t = &h; break; } if (h.age > t->age) t = &h; } *t = {k, 0}; hist[mod(k)] += .5f; listen(); fresh = 0; news = true; silent = 0;
     }
     void noteOff(int k) { for (auto &h : held) if (h.key == k) { recent[ri++ % 4] = {k, 0}; h.key = -1; } }
     template <class On, class Off> void stop(On &&, Off &&off) { for (int v = 0; v < VOICES; ++v) if (out[v].key >= 0) { off(v); out[v].key = -1; } going = false; now = {}; }
     /* on(voice, key, level, velocity), off(voice) */
     template <class On, class Off> void run(float dt, const Clock &c, On &&on, Off &&off, bool plays = true)      /* plays false: it only listens */
     {
-        bool any = false; for (auto &h : held) if (h.key >= 0) { any = true; h.age += dt; if (h.age < 1) hist[mod(h.key)] += dt; } for (auto &h : recent) h.age += dt; fresh += dt; time += dt; silent = any ? 0 : silent + dt;
+        bool any = false; for (auto &h : held) if (h.key >= 0) { any = true; h.age += dt; if (h.age < 1) hist[mod(h.key)] += dt; } for (auto &h : recent) h.age += dt; fresh += dt; silent = any ? 0 : silent + dt;
         const float fade = std::exp(-dt / 25.f); if (any) for (auto &h : hist) h *= fade; else if (silent > 6) forget(); if (fixed) key = -1;
-        turnHere = false; if (!plays) { news = hit = false; return; } if (style == LEGATO) legato(dt, any, on, off); else rhythm(dt, any, c, on, off);
-        news = hit = false;
+        turnHere = false; if (!plays) { news = false; return; } if (style == LEGATO) legato(dt, any, on, off); else rhythm(dt, any, c, on, off);
+        news = false;
     }
-    float tempo() const { return (float)(60 / std::max(.05, period)); }
 private:
     struct Tone { int key = -1; float age = 99; };
     struct Out { int key = -1; double until = 0; };
     struct Hit { float at; int what; float len, level; };      /* what: 1 the root, 2 the other bass, 4 the chord */
     Tone held[12], recent[4]; int ri = 0; Out out[VOICES]; float hist[12] = {}, fresh = 99, silent = 99, since = 0; bool news = false; double beat = 0, done = 0, shift = 0; int bars = 0, lastStyle = -1; bool ran = false; float lastPace = 1;
-    double time = 0, struck = -9, period = .5, wants = .5; float gaps[8] = {}; int gi = 0; bool hit = false; double first = 0, played = -9; float votes = 0; bool settled = false;
     LeftHand with() const { LeftHand l; l.style = style; l.fixed = fixed; l.pace = pace; l.life = life; l.scale = scale; return l; }
     static int mod(int k) { return ((k % 12) + 12) % 12; }
     static bool inside(int iv, int kind) { return iv == 0 || iv == (kind == MIN ? 3 : 4) || iv == 7 || (kind == DOM && iv == 10); }
@@ -104,37 +102,18 @@ private:
         static const Hit P[] = {{0, 1, .42f, 1.f}, {.5f, 4, .24f, .78f}, {1, 2, .42f, .94f}, {1.5f, 4, .24f, .74f}};
         if (style == WALTZ) { h = W; cycle = 6; bar = 3; return 6; } if (style == TANGO) { h = T; cycle = 4; bar = 4; return 5; } h = P; cycle = 2; bar = 2; return 4;
     }
-    /* the song stands still: the left hand goes by the player. From the gaps between his last tones it finds the beat they are whole, half or dotted ones of, near the tempo of the song; and it leans on every tone that falls close to a beat */
-    void follow(double song, double least)
-    {
-        if (!hit) return; const int n = std::min(gi - 1, 6); int used = 0; float g[6]; for (int i = 0; i < n; ++i) { const float q = gaps[(gi - 1 - i) % 8]; if (q < 1.6f) g[used++] = q; else break; }
-        if (used >= 3) {
-            static const float V[] = {.5f, 1, 1.5f, 2, 3, 4, .25f, .75f}, C[] = {0, .05f, -.06f, 0, -.12f, -.10f, -.25f, -.42f}; auto fit = [&](double P) { double e = 0; for (int i = 0; i < used; ++i) { double m = -.3; for (int k = 0; k < 8; ++k) { const double x = (g[i] - V[k] * P) / (.030 + .035 * g[i]); m = std::max(m, std::exp(-.5 * x * x) + C[k]); } e += m * (1 - .08 * i); } const double a = std::log2(P / song); return e / used - .32 * a * a; };
-            double best = fit(wants) + .16, at = wants;      /* it only changes its mind for a much better one; close by it glides */
-            for (double P = std::max(song * .55, least); P <= song * 1.7; P *= 1.012) { const double e = fit(P) + (std::fabs(P / wants - 1) < .08 ? .16 : 0); if (e > best) { best = e; at = P; } }
-            const bool other = std::fabs(at / wants - 1) > .03; wants = at;
-            if (!settled || other) { period = wants; votes = 0; if (!settled) beat = (time - first) / period; else {      /* later: from the last tones, so that as many as can be lie on a beat */
-                double top = -99, ph = 0; for (double x = 0; x < 1; x += .04) { double e = 0, back = 0; for (int i = 0; i <= used; ++i) { const double b = x - back / period, d1 = std::fabs(b - std::round(b)), d2 = std::fabs(b * 2 - std::round(b * 2)) / 2; e += std::max(std::exp(-d1 * d1 / .008), .45 * std::exp(-d2 * d2 / .008)); if (i < used) back += g[i]; } if (e > top) { top = e; ph = x; } }
-                beat = std::round(beat - ph) + ph; }
-                settled = settled || !other; done = beat - .02; } }      /* a new tempo is counted from the very first tone: that was the one */
-        double near_ = std::round(beat * 2) / 2, off = beat - near_; const bool whole = std::fabs(near_ - std::round(near_)) < .01;
-        votes = .84f * votes + (std::fabs(off) < .17 ? (whole ? 1.f : -1.f) * std::min(1.f, .5f + .5f * (float)(gaps[(gi - 1) % 8] / period)) : 0);      /* tunes sit on the beat, not between: if most tones fall between, the hand is half a beat off */
-        if (votes < -1.6f) { beat += .5; done = beat - .02; votes = 0; near_ = std::round(beat * 2) / 2; off = beat - near_; }
-        const double pull = std::exp(-.5 * off * off / (.16 * .16)) * (std::fabs(near_ - std::round(near_)) < .01 ? .45 : .22); beat -= off * pull;      /* (what has been struck is not struck again: `done` stays) */
-    }
     template <class On, class Off> void rhythm(float dt, bool any, const Clock &c, On &on, Off &off)
     {
-        const Hit *h; double cycle, bar; const int n = pattern(style, h, cycle, bar); const bool free = !c.runs; const double song = 60 / (std::max(20., c.bpm) * pace); if (free && going) { follow(song, style == POLKA ? .30 : .27); period += (wants - period) * (1 - std::exp(-dt / .18)); } else period = wants = song; const double per = 1 / period, was = beat; if (lastStyle != style || ran != c.runs || lastPace != pace) { stop(on, off); lastStyle = style; ran = c.runs; lastPace = pace; }
+        const Hit *h; double cycle, bar; const int n = pattern(style, h, cycle, bar); const double per = std::max(20., c.bpm) / 60 * pace, was = beat; if (lastStyle != style || ran != c.runs || lastPace != pace) { stop(on, off); lastStyle = style; ran = c.runs; lastPace = pace; }
         if (!going) {
             if (!any) return;
-            going = true; now = {}; bars = 0; gi = 0; hit = false; first = time; votes = 0; settled = false; played = -9;      /* the first tone is the one: of the song's bar if that has the same number of beats, else of the nearest beat */
+            going = true; now = {}; bars = 0;      /* the first tone is the one: of the song's bar if that has the same number of beats, else of the nearest beat */
             if (c.runs) { const double p = c.ppq * pace; const bool same = pace == 1 && c.beats > 0 && std::fmod(c.beats, bar) == 0; shift = same ? c.bar : std::round(p); beat = p - shift; done = beat - .25; } else { shift = 0; beat = 0; done = -.01; } }
         else { beat = c.runs ? c.ppq * pace - shift : beat + dt * per; if (std::fabs(beat - was) > .5 + 4 * dt * per) { for (int v = 0; v < VOICES; ++v) put(v, -1, 0, 0, 0, on, off); done = beat - .02; } }      /* the song jumped */
         for (int v = 0; v < VOICES; ++v) if (out[v].key >= 0 && beat >= out[v].until) put(v, -1, 0, 0, 0, on, off);
         const double late = .016 * per, wide = .012 * per * life;      /* a hair behind the melody, so that it hears it first */
         for (long q = (long)std::floor((done - 1) / cycle); q <= (long)std::floor(beat / cycle); ++q) for (int i = 0; i < n; ++i) {
             const double at = q * cycle + h[i].at, t = at + late + wide * dice((uint32_t)(q * 16 + i)); if (t <= done || t > beat) continue;
-            if (free && time - played < .11) continue; played = time;      /* after a correction not twice in a row */
             const double inBar = at - bar * std::floor(at / bar + 1e-6);
             if (inBar < .01) { if (!any && silent * per > 1) { stop(on, off); return; } turnHere = true; }
             const Chord old = now; if (now.root < 0) now = choose(0); else if (inBar < .01) { ++bars; now = choose(bars < 2 ? .15f : .15f - .14f * (float)(bars - 1)); } else if (how(now) < (style == WALTZ ? -.75f : .30f) && fresh > (style == WALTZ ? .05f : .002f)) now = choose(style == WALTZ ? .35f : .12f); if (!(now == old)) bars = 0;

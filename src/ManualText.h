@@ -24,7 +24,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "WALTZ", "Three beats: bass, chord, chord." },
     { 'R', "TANGO", "Four short, strict strokes, one and three heavy, and a little drag into the next bar." },
     { 'R', "POLKA", "Two beats: bass, chord, bass, chord." },
-    { 'R', "PACE", "Half, normal or double time against your song. If the song stands still, your first tone is the one and it follows how fast you play." },
+    { 'R', "PACE", "Half, normal or double time against your song. If the song stands still, your first tone is the one." },
     { 'R', "LEVEL", "How loud the left hand is." },
     { 'P', "In a song with three beats in the bar the waltz follows the bars. In any other song it starts with your first tone. When you stop, it finishes the bar and stops too.", "" },
     { 'H', "SPLIT: with two hands", "" },
