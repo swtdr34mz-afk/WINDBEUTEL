@@ -109,11 +109,14 @@ private:
     {
         if (!hit) return; const int n = std::min(gi - 1, 6); int used = 0; float g[6]; for (int i = 0; i < n; ++i) { const float q = gaps[(gi - 1 - i) % 8]; if (q < 1.6f) g[used++] = q; else break; }
         if (used >= 3) {
-            static const float V[] = {.5f, 1, 1.5f, 2, 3, 4, .25f, .75f}, C[] = {0, .05f, .02f, 0, -.05f, -.10f, -.25f, -.20f}; auto fit = [&](double P) { double e = 0; for (int i = 0; i < used; ++i) { double m = -.3; for (int k = 0; k < 8; ++k) { const double x = (g[i] - V[k] * P) / (.030 + .035 * g[i]); m = std::max(m, std::exp(-.5 * x * x) + C[k]); } e += m * (1 - .08 * i); } const double a = std::log2(P / song); return e / used - .32 * a * a; };
+            static const float V[] = {.5f, 1, 1.5f, 2, 3, 4, .25f, .75f}, C[] = {0, .05f, -.06f, 0, -.12f, -.10f, -.25f, -.42f}; auto fit = [&](double P) { double e = 0; for (int i = 0; i < used; ++i) { double m = -.3; for (int k = 0; k < 8; ++k) { const double x = (g[i] - V[k] * P) / (.030 + .035 * g[i]); m = std::max(m, std::exp(-.5 * x * x) + C[k]); } e += m * (1 - .08 * i); } const double a = std::log2(P / song); return e / used - .32 * a * a; };
             double best = fit(wants) + .16, at = wants;      /* it only changes its mind for a much better one; close by it glides */
             for (double P = std::max(song * .55, least); P <= song * 1.7; P *= 1.012) { const double e = fit(P) + (std::fabs(P / wants - 1) < .08 ? .16 : 0); if (e > best) { best = e; at = P; } }
             const bool other = std::fabs(at / wants - 1) > .03; wants = at;
-            if (!settled || other) { period = wants; if (!settled) { beat = (time - first) / period; votes = 0; } settled = settled || !other; done = beat - .02; } }      /* a new tempo is counted from the very first tone: that was the one */
+            if (!settled || other) { period = wants; votes = 0; if (!settled) beat = (time - first) / period; else {      /* later: from the last tones, so that as many as can be lie on a beat */
+                double top = -99, ph = 0; for (double x = 0; x < 1; x += .04) { double e = 0, back = 0; for (int i = 0; i <= used; ++i) { const double b = x - back / period, d1 = std::fabs(b - std::round(b)), d2 = std::fabs(b * 2 - std::round(b * 2)) / 2; e += std::max(std::exp(-d1 * d1 / .008), .45 * std::exp(-d2 * d2 / .008)); if (i < used) back += g[i]; } if (e > top) { top = e; ph = x; } }
+                beat = std::round(beat - ph) + ph; }
+                settled = settled || !other; done = beat - .02; } }      /* a new tempo is counted from the very first tone: that was the one */
         double near_ = std::round(beat * 2) / 2, off = beat - near_; const bool whole = std::fabs(near_ - std::round(near_)) < .01;
         votes = .84f * votes + (std::fabs(off) < .17 ? (whole ? 1.f : -1.f) * std::min(1.f, .5f + .5f * (float)(gaps[(gi - 1) % 8] / period)) : 0);      /* tunes sit on the beat, not between: if most tones fall between, the hand is half a beat off */
         if (votes < -1.6f) { beat += .5; done = beat - .02; votes = 0; near_ = std::round(beat * 2) / 2; off = beat - near_; }
