@@ -48,7 +48,7 @@ public:
 private:
     Panel &panel;
 };
-class Word : public juce::Component         /* which instrument, OCT, SAG, TAPE: one of the words glows */
+class Word : public juce::Component         /* OCT, SAG, AGE, the left hand: one of the words glows */
 {
 public:
     Word(Panel &p, int index, int param, int value);

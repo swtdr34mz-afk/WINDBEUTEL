@@ -8,5 +8,6 @@
 - SPLIT for two hands: basses and one-finger chords on the left, the melody on the right
 - The bellows runs out of air, turns round and gives way under big chords. Velocity, pressure and CC 11 play the arms
 - MUSETTE tunes the reeds apart, BITE sets how they snap, SHAKE shakes the bellows
-- SAG for a tired player, TAPE for a warm recording, OCT for one or two octaves lower
+- AGE is what the instrument has been through, from NEW to RUIN: reeds that no longer agree, leaking air, creaking leather, loose buttons, keys that shiver
+- SAG for a tired player, OCT for one or two octaves lower
 - MPE, and it follows MTS-ESP tunings

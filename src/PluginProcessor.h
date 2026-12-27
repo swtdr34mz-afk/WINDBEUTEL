@@ -9,23 +9,22 @@
 #include "room.h"
 #include "scales.h"
 #include "left.h"
-#include "tape.h"
 #include "brake.h"
 #include "SwtdMidiLearn.h"
 #include "SwtdTuning.h"
 
 namespace wbp {
-enum Param { MUSETTE, BITE, WARM, WOOD, AIR, BUTTONS, BREATH, SHAKE, LIFE, ROOM, SIZE, OCT, TAPE, VOL, LEFT, SAG, MPE, KEY, KIND, SCALE, BLACK, PACE, LEVEL, NPARAM };
+enum Param { MUSETTE, BITE, WARM, WOOD, AIR, BUTTONS, BREATH, SHAKE, LIFE, ROOM, SIZE, OCT, AGE, VOL, LEFT, SAG, MPE, KEY, KIND, SCALE, BLACK, PACE, LEVEL, NPARAM };
 enum Left { L_OFF, L_SPLIT, L_LEGATO, L_WALTZ, L_TANGO, L_POLKA };
 inline bool isSwitch(int p) { return p == MPE || p == SCALE || p == BLACK; }
-inline bool isChoice(int p) { return p == TAPE || p == OCT || p >= LEFT; }
+inline bool isChoice(int p) { return p == AGE || p == OCT || p >= LEFT; }
 juce::String shownAs(int param, float value);
 inline bool ofTheSound(int p) { return p < VOL; }      /* the volume, the left hand, SAG and MPE belong to the piece and the way one plays, not to the sound */
 struct Def { const char *id, *name; float lo, hi, def; const char *unit; };
 /* the start values: the bandoneon as in its accepted example (27.12.2026) */
 inline const Def DEF[NPARAM] = {
     { "musette", "MUSETTE", 0, 1, .35f, "" }, { "bite", "BITE", 0, 1, .45f, "" }, { "warm", "WARM", 0, 1, .50f, "" }, { "wood", "WOOD", 0, 1, .50f, "" }, { "air", "AIR", 0, 1, .40f, "" }, { "buttons", "BUTTONS", 0, 1, .30f, "" },
-    { "breath", "BREATH", 0, 1, .50f, "" }, { "shake", "SHAKE", 0, 1, 0, "" }, { "life", "LIFE", 0, 1, .50f, "" }, { "room", "ROOM", 0, 1, .40f, "" }, { "size", "SIZE", 0, 1, .45f, "" }, { "oct", "OCT", 0, 2, 0, "" }, { "tape", "TAPE", 0, 3, 0, "" }, { "vol", "VOLUME", -30, 12, 0, "dB" },
+    { "breath", "BREATH", 0, 1, .50f, "" }, { "shake", "SHAKE", 0, 1, 0, "" }, { "life", "LIFE", 0, 1, .50f, "" }, { "room", "ROOM", 0, 1, .40f, "" }, { "size", "SIZE", 0, 1, .45f, "" }, { "oct", "OCT", 0, 2, 0, "" }, { "age", "AGE", 0, 3, 0, "" }, { "vol", "VOLUME", -30, 12, 0, "dB" },
     { "left", "LEFT HAND", 0, 5, 0, "" }, { "sag", "SAG", 0, 3, 0, "" }, { "mpe", "MPE", 0, 1, 1, "" },
     { "key", "KEY", 0, 12, 0, "" }, { "kind", "SCALE KIND", 0, scales::NSCALES - 1, 0, "" }, { "scale", "SCALE", 0, 1, 1, "" }, { "black", "BLACK KEYS", 0, 1, 0, "" }, { "pace", "PACE", 0, 2, 1, "" }, { "level", "LEFT LEVEL", 0, 2, 1, "" } };
 const char *toneName(int k);
@@ -36,12 +35,12 @@ inline const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> p {
         { "INIT", {} },
-        /* a small orchestra gone home, one stays: dark, near, on worn tape, heavy breath */
-        { "DARK TANGO", { { MUSETTE, .30f }, { BITE, .58f }, { WARM, .70f }, { WOOD, .72f }, { AIR, .55f }, { BUTTONS, .42f }, { BREATH, .78f }, { LIFE, .66f }, { ROOM, .34f }, { SIZE, .40f }, { TAPE, 2 } } },
+        /* a small orchestra gone home, one stays: dark, near, on a worn instrument, heavy breath */
+        { "DARK TANGO", { { MUSETTE, .30f }, { BITE, .58f }, { WARM, .70f }, { WOOD, .72f }, { AIR, .55f }, { BUTTONS, .42f }, { BREATH, .78f }, { LIFE, .66f }, { ROOM, .34f }, { SIZE, .40f }, { AGE, 2 } } },
         /* the third reed is open: all three beat against each other under the bridge, the last train above it */
-        { "LAST METRO", { { MUSETTE, .72f }, { BITE, .50f }, { WARM, .58f }, { WOOD, .56f }, { AIR, .36f }, { BUTTONS, .28f }, { BREATH, .46f }, { LIFE, .55f }, { ROOM, .50f }, { SIZE, .54f }, { TAPE, 1 } } },
+        { "LAST METRO", { { MUSETTE, .72f }, { BITE, .50f }, { WARM, .58f }, { WOOD, .56f }, { AIR, .36f }, { BUTTONS, .28f }, { BREATH, .46f }, { LIFE, .55f }, { ROOM, .50f }, { SIZE, .54f }, { AGE, 1 } } },
         /* the river at night: an octave down, slow to speak, a carpet */
-        { "DEEP SEINE", { { MUSETTE, .42f }, { BITE, .22f }, { WARM, .60f }, { WOOD, .62f }, { AIR, .48f }, { BUTTONS, .16f }, { BREATH, .62f }, { LIFE, .60f }, { ROOM, .62f }, { SIZE, .74f }, { OCT, 1 }, { TAPE, 2 } } } };
+        { "DEEP SEINE", { { MUSETTE, .42f }, { BITE, .22f }, { WARM, .60f }, { WOOD, .62f }, { AIR, .48f }, { BUTTONS, .16f }, { BREATH, .62f }, { LIFE, .60f }, { ROOM, .62f }, { SIZE, .74f }, { OCT, 1 }, { AGE, 1 } } } };
     return p;
 }
 /* the tongues, once for every plugin in the session */
@@ -104,7 +103,7 @@ private:
     float bendOf(int ch) const { return ch > 1 && value(wbp::MPE) > .5f ? bendAll + bend[ch] : bendAll; }
     float pushOf(int ch) const { return ch > 1 && value(wbp::MPE) > .5f ? juce::jmax(pressAll, push[ch]) : pressAll; }
     juce::SharedResourcePointer<wbp::Bank> bank; std::shared_ptr<const wb::Reeds> reeds;
-    wb::Bellows bellows; wb::LeftHand hand; wb::LeftHand::Clock song; int handKeys[wb::LeftHand::VOICES] { -1, -1, -1, -1, -1 }; bool wasAlong = false; std::atomic<int> keyShown { -1 }, chordShown { -1 }; pk::Reverb hall; dp::Tape tape; pk::Brake brake; swtd::Tuning tuning;
+    wb::Bellows bellows; wb::LeftHand hand; wb::LeftHand::Clock song; int handKeys[wb::LeftHand::VOICES] { -1, -1, -1, -1, -1 }; bool wasAlong = false; std::atomic<int> keyShown { -1 }, chordShown { -1 }; pk::Reverb hall; pk::Brake brake; swtd::Tuning tuning;
     struct Held { bool down = false, waits = false; int ch = 1, engine = 0; float vel = 0; bool left = false; int step = 0; } held[128];      /* engine: the key it sounds at (OCT may change while it is held) */
     int chordTones[4] { -1, -1, -1, -1 };
     bool pedal = false; float cc2 = 1, cc11 = 1, wheel = 0, bendAll = 0, pressAll = 0, bend[17] {}, push[17] {}, vol = 1, wet = .3f, fade = 1, lastSize = -1; int untilControls = 0, quietFor = 0; bool resting = true;

@@ -6,7 +6,6 @@
 #include <thread>
 using namespace wbp;
 
-static float tapeOf(float v) { const float a[] = { 0, .22f, .42f, .80f }; return a[juce::jlimit(0, 3, juce::roundToInt(v))]; }
 const char *wbp::toneName(int k) { static const char *n[] = { "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" }; return n[((k % 12) + 12) % 12]; }
 juce::String wbp::shownAs(int p, float v)
 {
@@ -17,7 +16,7 @@ juce::String wbp::shownAs(int p, float v)
     if (p == PACE) { const char *n[] = { "HALF", "NORMAL", "DOUBLE" }; return n[juce::jlimit(0, 2, i)]; }
     if (p == LEVEL) { const char *n[] = { "SOFT", "MEDIUM", "LOUD" }; return n[juce::jlimit(0, 2, i)]; }
     if (p == SAG) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, i)]; }
-    if (p == TAPE) { const char *n[] = { "OFF", "LIGHT", "WARM", "DARK" }; return n[juce::jlimit(0, 3, i)]; }
+    if (p == AGE) { const char *n[] = { "NEW", "OLD", "WORN", "RUIN" }; return n[juce::jlimit(0, 3, i)]; }
     if (p == OCT) { const char *n[] = { "0", "-1", "-2" }; return n[juce::jlimit(0, 2, i)]; }
     if (isSwitch(p)) return v > .5f ? "ON" : "OFF";
     if (p == VOL) return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB";
@@ -50,18 +49,18 @@ bool WindbeutelProcessor::isBusesLayoutSupported(const BusesLayout &l) const { a
 void WindbeutelProcessor::prepareToPlay(double sr, int block)
 {
     reeds = bank->get(sr); const float at = bellows.travel; const int way = bellows.dir; bellows = wb::Bellows(); bellows.travel = at; bellows.dir = way; bellows.prepare(*reeds, (float)sr);
-    hall = pk::Reverb(); hall.init((float)sr); lastSize = -1; tape.prepare((float)sr); tape.set(tapeOf(value(TAPE))); tape.amt = tape.to; tape.tune(); brake.prepare((float)sr, .84f);
+    hall = pk::Reverb(); hall.init((float)sr); lastSize = -1; brake.prepare((float)sr, .84f);
     for (auto &h : held) h = {}; for (auto &t : chordTones) t = -1; hand = wb::LeftHand(); for (auto &k : handKeys) k = -1; pedal = false; cc2 = cc11 = 1; wheel = bendAll = pressAll = 0; std::fill(std::begin(bend), std::end(bend), 0.f); std::fill(std::begin(push), std::end(push), 0.f);
-    vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); fade = 1; untilControls = 0; quietFor = 0; resting = true; controls(true); L.assign((size_t)juce::jmax(block, 512), 0.f); R = L; setLatencySamples(brake.look() + dp::Tape::LAG);
+    vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); fade = 1; untilControls = 0; quietFor = 0; resting = true; controls(true); L.assign((size_t)juce::jmax(block, 512), 0.f); R = L; setLatencySamples(brake.look());
 }
 void WindbeutelProcessor::silence() { bellows.allOff(); hand.reset(); for (auto &k : handKeys) k = -1; for (auto &h : held) h = {}; for (auto &t : chordTones) t = -1; }
 /* every 64 samples: the knobs glide */
 void WindbeutelProcessor::controls(bool now)
 {
     auto g = [&](float &a, int p) { const float b = value(p); a = now || std::abs(b - a) < 2e-4f ? b : a + (b - a) * .14f; }; auto &s = bellows.s;
-    g(s.musette, MUSETTE); g(s.bite, BITE); g(s.warm, WARM); g(s.wood, WOOD); g(s.air, AIR); g(s.buttons, BUTTONS); g(s.breath, BREATH); g(s.shake, SHAKE); g(s.life, LIFE); s.sag = value(SAG) / 3.f;
+    g(s.musette, MUSETTE); g(s.bite, BITE); g(s.warm, WARM); g(s.wood, WOOD); g(s.air, AIR); g(s.buttons, BUTTONS); g(s.breath, BREATH); g(s.shake, SHAKE); g(s.life, LIFE); s.sag = value(SAG) / 3.f; { const float to = value(AGE) / 3.f; s.age = now || std::abs(to - s.age) < .002f ? to : s.age + (to - s.age) * .02f; }
     const float to = .75f * value(ROOM); wet = now ? to : wet + (to - wet) * .10f; const float z = value(SIZE); if (std::abs(z - lastSize) > 1e-4f) { lastSize = z; hall.set((float)getSampleRate(), .444f * z + .18f * z * z * z, .25f, .45f, .42f); }
-    tape.set(tapeOf(value(TAPE))); const float x = juce::jlimit(0.f, 1.f, cc2 * cc11); bellows.expr += (x - bellows.expr) * (now ? 1.f : .16f); bellows.wheel += (wheel - bellows.wheel) * (now ? 1.f : .16f);
+    const float x = juce::jlimit(0.f, 1.f, cc2 * cc11); bellows.expr += (x - bellows.expr) * (now ? 1.f : .16f); bellows.wheel += (wheel - bellows.wheel) * (now ? 1.f : .16f);
     for (auto &k : bellows.keys) if (k.live) { const bool own = k.tag < 128; const int ch = own ? held[k.tag].ch : 1; if (!own || held[k.tag].down || held[k.tag].waits) { k.bend += ((own ? bendOf(ch) : 0.f) - k.bend) * .45f; k.push += ((own ? pushOf(ch) : pressAll) - k.push) * .16f; } k.tuned = tuning.connected() ? tuning.semis[juce::jlimit(0, 127, k.key)] : 0.f; }
 }
 /* ---- the left hand: the lowest octave plays basses, the next one chords. One key is a major chord, with the next higher key minor, with two of them a seventh, with three a minor seventh */
@@ -121,9 +120,9 @@ void WindbeutelProcessor::render(float *l, float *r, int n)
         const float to = juce::Decibels::decibelsToGain(value(VOL), -30.0f), step = 1 / (.012f * sr); float most = 0;
         for (int i = 0; i < c; i++) {
             fade = juce::jlimit(0.f, 1.f, fade + step); float x = l[i] * fade, y = r[i] * fade, a = 0, b = 0; hall.run(x, y, a, b, 1.f); x += wet * a; y += wet * b;
-            vol += (to - vol) * .002f; const float v = vol * .60f; x *= .32f; y *= .32f; tape.run(x, y); x *= v / .32f; y *= v / .32f;      /* (the level the tape likes) */ brake.run(x, y);
+            vol += (to - vol) * .002f; const float v = vol * .60f; x *= v; y *= v; brake.run(x, y);
             auto safe = [](float q) { return q > .9f ? .9f + .07f * std::tanh((q - .9f) / .07f) : q < -.9f ? -.9f + .07f * std::tanh((q + .9f) / .07f) : q; };
-            l[i] = safe(x); r[i] = safe(y); if (!std::isfinite(l[i]) || !std::isfinite(r[i])) { l[i] = r[i] = 0; brake.clear(); bellows.quiet(); hall.clear(); tape.prepare(sr); } most = juce::jmax(most, std::abs(l[i]), std::abs(r[i])); }
+            l[i] = safe(x); r[i] = safe(y); if (!std::isfinite(l[i]) || !std::isfinite(r[i])) { l[i] = r[i] = 0; brake.clear(); bellows.quiet(); hall.clear(); } most = juce::jmax(most, std::abs(l[i]), std::abs(r[i])); }
         if (most < 2e-5f && bellows.idle) { quietFor += c; if (quietFor > (int)(1.2f * sr)) resting = true; } else quietFor = 0;
         l += c; r += c; n -= c; untilControls -= c; if (resting) { hall.clear(); if (n > 0) { std::fill(l, l + n, 0.f); std::fill(r, r + n, 0.f); } return; } }
 }

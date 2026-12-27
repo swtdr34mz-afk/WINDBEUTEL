@@ -5,7 +5,7 @@
 static const swtd::TipText kTips[] = {
     { "OCT", u8"Everything one or two octaves lower. It moves only the right hand." },
     { "SAG", u8"A tired player: every tone a little late, a little low at first. Off, light, medium, heavy. It belongs to your playing, not to the sound." },
-    { "TAPE", u8"Recorded on tape: warmer, darker, loud moments bend softly. Off, light, warm, dark. No hiss, no crackle." },
+    { "AGE", u8"How much the instrument has been through. OLD: the reeds no longer quite agree, the tone is warmer. WORN: the bellows leaks, the leather creaks when it turns, the buttons are loose. RUIN: some keys speak late and shiver, always the same ones." },
     { "LEFT HAND", u8"You play the melody, the left hand plays along. LEGATO: chords held under the melody, they change with it. WALTZ: bass, chord, chord. TANGO and POLKA: the same in four and in two. SPLIT: you play it yourself, with the keys below middle C." },
     { "KEY", u8"The key for both hands. Choose one, and the white keys play its scale from middle C on: no wrong tones. AUTO: every key sounds as itself, and the left hand finds the key by listening." },
     { "SCALE KIND", u8"The scale in this key, for the melody and for the chords. HARMONIC is the minor of the old tangos." },
