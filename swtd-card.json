@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "WINDBEUTEL",
+  "shelf": "INSTR",
+  "kind": "wind",
+  "tile": { "code": "WNDB", "name": "WINDBEUTEL", "body": "#24130a", "accent": "#ff8f1c" },
+  "pitch": "mpe",
+  "tip": {
+    "roles": ["keys", "pad"],
+    "genres": ["weird"],
+    "text": "WINDBEUTEL is an old bandoneon with a real bellows. Draw a curve on CC 11 and you play the arms, not just the keys."
+  }
+}

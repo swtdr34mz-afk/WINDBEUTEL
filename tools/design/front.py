@@ -1,9 +1,9 @@
-"""The wood round the picture: a carved lintel above, the edge of the old table below with twelve turned knobs. front.py OUT.png PERCENT SAMPLES [x y w h of 1500 x 960]"""
+"""The wood round the picture: a carved lintel above, the edge of the old table below with twelve turned knobs. front.py OUT.png PERCENT SAMPLES [x y w h of 1500 x 1012]"""
 import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from old import *
 from place import *
-out,pct,spp=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); W,H=1500,960; HERE=os.path.dirname(os.path.abspath(__file__)); U=lambda x,y:((x-W/2)/100,(H/2-y)/100)
+out,pct,spp=sys.argv[1],float(sys.argv[2]),int(sys.argv[3]); W,H=1500,PH; HERE=os.path.dirname(os.path.abspath(__file__)); U=lambda x,y:((x-W/2)/100,(H/2-y)/100)
 beam=oldwood('beam',0,(.036,.013,.005),(.150,.056,.019),(.31,.140,.050),(.48,.29,.14),figure=1.1,wear=.9,gloss=.35,edge=.16); lint=oldwood('lint',0,(.024,.008,.003),(.095,.033,.011),(.20,.085,.030),(.38,.22,.10),wear=.9,gloss=.15,edge=.10)
 shine=nickel('shine',(.92,.66,.30),.16,.34); turn=oldwood('turn',2,(.10,.032,.010),(.33,.115,.034),(.55,.24,.08),(.72,.48,.24),cracks=0,wear=1.0,gloss=.6,edge=.05); br=oldbrass(); ink=mat('ink',(.86,.66,.36),.45,.35,rvar=.12); blk=mat('blk',(.004,.003,.003),.8,rvar=0)
 glow=G('glow'); glow.set(Base_Color=(.02,.008,.003),Emission_Color=(1.,.43,.020),Emission_Strength=1.05); glow=glow.m; MODE=os.environ.get('MODE',''); LITH=set(LIT_HOLES) if not MODE else {(i,j) for i in range(12) for j in range(19)} if MODE=='lit' else set()   # MODE: off = nothing shines, lit = everything, a number = all knobs at this one of 64 places
@@ -38,26 +38,26 @@ def corner():
     go_(.12,-.20,-1.35,((.42,.6,1.6),(.42,3.,13)),.06,.03,((.4,.2,.03,-.6,.6),)); return unary_union(H_).buffer(.004)
 cg=corner()
 # ---- the table's edge: a thick plank, and a moulding of worn wood where the picture ends
-solid(Polygon([(-30,BOT),(1530,BOT),(1530,990),(-30,990)]),-.40,0,beam,.03)
+solid(Polygon([(-30,BOT),(1530,BOT),(1530,PH+30),(-30,PH+30)]),-.40,0,beam,.03)
 edge_line([(x,BOT+8) for x in np.linspace(-20,1520,60)],lint,[(-.12,-.3),(-.12,.02),(-.09,.075),(-.03,.09),(.02,.04),(.05,.045),(.08,.02),(.10,.0)]); edge_line([(x,BOT+8+15) for x in np.linspace(-20,1520,60)],br,[(-.018,0),(-.012,.014),(.012,.014),(.018,0)])
 nail=lathe([(.040,0),(.038,.012),(.028,.022),(.012,.028),(.003,.029)],br,18)
 for sx in (1,-1):       # fittings as on the box itself
-    e=(lambda x:x) if sx>0 else (lambda x:1500-x); L=[(8,952),(92,952),(85,941),(62,935),(47,917),(26,901),(19,876),(8,868)]; solid(Polygon([(e(x),y) for x,y in L]),-.004,.034,br,.012)
-    for x,y in ((78,946),(15,884),(43,930)): link(nail,'nail',None,(*U(e(x),y),.033))
+    e=(lambda x:x) if sx>0 else (lambda x:1500-x); L=[(8,952),(92,952),(85,941),(62,935),(47,917),(26,901),(19,876),(8,868)]; solid(Polygon([(e(x),y+PH-960) for x,y in L]),-.004,.034,br,.012)
+    for x,y in ((78,946),(15,884),(43,930)): link(nail,'nail',None,(*U(e(x),y+PH-960),.033))
 # ---- lit holes
 ringm=loft([[(r*math.cos(2*pi*i/24),r*math.sin(2*pi*i/24),h) for i in range(24)] for r,h in ((.030,0),(.031,.008),(.037,.015),(.044,.010),(.046,0))],br,'e'); ringd=ringm.data; bpy.data.objects.remove(ringm)
 for i,x in enumerate(KX):
     for j,a in enumerate(ANG): X,Y=U(x+RING*math.sin(a),KY-RING*math.cos(a)); link(lathe([(.034,0),(.001,.0004)],glow if (i,j) in LITH else blk,16),'h',None,(X,Y,.003)); link(ringd,'eye',None,(X,Y,0))
 # ---- the name of the sound under glass
-x0,y0,x1,y1=SLOT; solid(rrect(x0-6,y0-6,x1+6,y1+6,16).difference(rrect(x0,y0,x1,y1,12)),-.02,.055,br,.018); solid(rrect(x0-3,y0-3,x1+3,y1+3,12),-.15,-.085,mat('glass',(.006,.0035,.003),.10,rvar=.03,coat=1),.01)
+for (x0,y0,x1,y1),r in ((SLOT,16),(KEYSLOT,12)): solid(rrect(x0-6,y0-6,x1+6,y1+6,r).difference(rrect(x0,y0,x1,y1,r-4)),-.02,.055,br,.018); solid(rrect(x0-3,y0-3,x1+3,y1+3,r-4),-.15,-.085,mat('glass',(.006,.0035,.003),.10,rvar=.03,coat=1),.01)
 # ---- the name in brass, words let into the wood
 text('Windbeutel',NAME[0],NAME[1]+0,.60,blk,.0003,1.03,.002,fat=.022); text('Windbeutel',NAME[0],NAME[1]+0,.60,br,.010,1.03,.012,fat=.009)
 for i,t in enumerate(KN): text(t,KX[i],KY+LAB,.225,ink,0,1.12,.003,fat=.0045)
 for g,t in enumerate(GN):
     a,b=KX[3*g]-40,KX[3*g+2]+40; m=(a+b)/2; o=text(t,m,GY,.215,ink,0,1.45,.003,fat=.0045); bpy.context.view_layer.update(); w=o.dimensions.x*50+16
     for p,q in ((a,m-w),(m+w,b)): u,v=U(p,GY),U(q,GY); box((u[0]+v[0])/2,u[1],.002,v[0]-u[0],.014,.008,br,0); link(nail,'n',None,(*U(p if p==a else q,GY),0)).scale=(.6,)*3
-for t,x in HEADS: text(t,x,WY,.235,ink,0,1.2,.003,fat=.005)
-for t,x in SWT: text(t,x+15,WY,.205,ink,0,1.08,.003,'LEFT',fat=.0045); link(ringd,'eye',None,(*U(x,WY),0)).scale=(1.7,1.7,1.7); link(lathe([(.052,.004),(.03,.018),(.002,.022)],glow if (x==SWT[0][1] if not MODE else MODE=='lit') else mat('off%d'%x,(.10,.022,.006),.12,rvar=0,coat=1),24),'lamp',None,(*U(x,WY),0))
+for t,x,y in HEADS: text(t,x,y,.235,ink,0,1.2,.003,fat=.005)
+for t,x in SWT: text(t,x+15,WY,.205,ink,0,1.08,.003,'LEFT',fat=.0045); link(ringd,'eye',None,(*U(x,WY),0)).scale=(1.7,1.7,1.7); link(lathe([(.052,.004),(.03,.018),(.002,.022)],glow if MODE=='lit' else mat('off%d'%x,(.10,.022,.006),.12,rvar=0,coat=1),24),'lamp',None,(*U(x,WY),0))
 # ---- knobs: turned on the lathe, waxed by a hundred years of thumbs
 def knob(x,v):
     e=bpy.data.objects.new('k',None); s.collection.objects.link(e); X,Y=U(x,KY); e.location=(X,Y,0); k=.335; rn=random.Random(int(x)); t=bpy.data.objects.new('t',None); s.collection.objects.link(t); t.parent=e; t.rotation_euler[2]=-v
