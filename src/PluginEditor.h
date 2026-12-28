@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (WINDBEUTEL) */
 /* Paris, evening. An old box before the station clock, its bellows spread like a sun. It opens and closes with the air the engine really moves, the cloth behind the carving glows as loud as it
- * sounds, the buttons at its ends go down with the keys. Everything is rendered (tools/design): the instrument in 21 places of the bellows and bent to every posture between them (Fold.h, Warp.h), the room, the board dark and alight, the knobs in 64 positions where they stand. */
+ * sounds, the buttons at its ends go down with the keys. Everything is rendered (tools/design): the instrument in 21 places of the bellows and bent to every place between them (Fold.h, Warp.h), the room, the board dark and alight, the knobs in 64 positions where they stand. */
 #pragma once
 #include "PluginProcessor.h"
 #include "Pictures.h"
@@ -94,7 +94,7 @@ private:
     using Ptr = std::shared_ptr<warp::Place>; struct Room { int w = 0, h = 0, low = 0; std::vector<uint32_t> px[ROOMS], top; std::vector<std::array<int, 2>> span; };      /* low: from this row on the rooms differ; span: in every row where something stands before the instrument, left and right */
     void run() override; static Ptr make(int at, double px); static std::shared_ptr<Room> build(double px); void compose();
     Panel &panel; juce::CriticalSection lock; std::array<Ptr, FRAMES> places; std::shared_ptr<Room> room; double havePx = 0; std::atomic<int> want { -1 }; std::atomic<double> wantPx { 0 }; std::atomic<int> count { 0 };
-    juce::Image canvas; std::shared_ptr<Room> drawnRoom; fold::Mesh shownMesh; int shownA = -1, shownB = -1, shownCount = -1; float shownGlow = -1, shownFlame = 0, down[18] {}, shownDown[18] {}, awake = 0, flame = 0, time = 0, before = 0, way = 1; int beatSeen = -1; float quiet = 0;
+    juce::Image canvas; std::shared_ptr<Room> drawnRoom; fold::Mesh shownMesh; int shownA = -1, shownB = -1, shownCount = -1; float shownGlow = -1, shownFlame = 0, down[18] {}, shownDown[18] {}, awake = 0, flame = 0, time = 0; int beatSeen = -1; float quiet = 0;
 };
 class Help : public swtd::HelpButton { public: using swtd::HelpButton::HelpButton; void paint(juce::Graphics &) override; };
 class Cup : public swtd::KofiButton { public: void paint(juce::Graphics &) override; };

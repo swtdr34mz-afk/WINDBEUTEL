@@ -1,9 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] The bellows moves like a real one now. It folds up all the way and opens wide, the folds follow the hands one after the other, both hands move on their own, and it swings round softly when the air runs out
-- Every tone gives the bellows a jerk, the strokes of the LEFT HAND too, so you see the tango. SHAKE makes it tremble. The BREATH knob sets how much the player moves
-- The picture stays sharp while it moves, at 60 pictures a second. Before, it went soft and the gold print slid across the folds
+- [minor] The bellows moves like a real one now. It folds up almost all the way and opens wide, in one long, calm pull, and turns round softly when the air runs out
+- The picture stays sharp while it moves, at up to 60 pictures a second. Before, it went soft again and again and the gold print slid across the folds
+- SHAKE makes the bellows tremble
 
 ## 1.0
 - An old bandoneon. No samples: every steel reed is calculated while you play, and all of them hang on one real bellows

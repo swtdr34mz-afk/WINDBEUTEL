@@ -159,7 +159,7 @@ static warp::Layer cutout(const juce::String &pic, const juce::String &mask, con
 }
 Scene::Ptr Scene::make(int at, double px)
 {
-    auto f = std::make_shared<warp::Place>(); const juce::String n = juce::String(at).paddedLeft('0', 2); const float s = (float)px; fold::Pose q; q.all(fold::LEAST + (fold::MOST - fold::LEAST) * (float)at / (FRAMES - 1)); f->mesh = fold::stand(q); for (auto &c : f->mesh.p) for (auto &p : c) p = { p.x * s, (p.y + SCENE_AT - (float)SCENE_Y0) * s };
+    auto f = std::make_shared<warp::Place>(); const juce::String n = juce::String(at).paddedLeft('0', 2); const float s = (float)px; f->mesh = fold::stand(fold::LEAST + (fold::MOST - fold::LEAST) * (float)at / (FRAMES - 1)); for (auto &c : f->mesh.p) for (auto &p : c) p = { p.x * s, (p.y + SCENE_AT - (float)SCENE_Y0) * s };
     f->body = cutout("s" + n + "_jpg", "s" + n + "a_png", BOXES[at][0], s);
     for (int k = 0; k < 2; k++) {
         const juce::String side = k ? "r" : "l"; auto &g = f->extra[k], &e = f->extra[2 + k]; const auto &b = f->body; const float *bg = BOXES[at][1 + k]; g = cutout("g" + n + side + "_jpg", {}, bg, s); e = cutout("e" + n + side + "_jpg", "e" + n + side + "a_png", BOXES[at][3 + k], s);
@@ -195,8 +195,8 @@ void Scene::now() { for (int i = 0; i < 4000; i++) { { const juce::ScopedLock l(
 void Scene::step(float dt)
 {
     if (const int n = panel.proc.beat(); n != beatSeen) { beatSeen = n; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound in the middle of a tone: nobody plays */
-    const bool alive = quiet < .5f; const float air = panel.proc.open(), g = alive ? panel.proc.loud() : 0.0f; if (open < 0) { player.place(fold::LEAST + (fold::MOST - fold::LEAST) * air); before = air; } if (std::abs(air - before) > .00002f) way = air > before ? 1.0f : -1.0f; before = open = air;
-    float kick[2]; for (int k = 0; k < 2; k++) kick[k] = panel.proc.kick(k); if (rest) player.place(fold::LEAST + (fold::MOST - fold::LEAST) * std::round(air * (FRAMES - 1)) / (FRAMES - 1)); else player.step(dt, air, way, g, panel.proc.trembling(), kick, .55f + .9f * panel.proc.lively());
+    const bool alive = quiet < .5f; const float air = panel.proc.open(), g = alive ? panel.proc.loud() : 0.0f; open = air;
+    if (rest) player.place(fold::LEAST + (fold::MOST - fold::LEAST) * std::round(air * (FRAMES - 1)) / (FRAMES - 1)); else player.step(dt, air, panel.proc.trembling() * juce::jmin(1.0f, 2 * g));
     glow += (g - glow) * juce::jmin(1.0f, dt * (g > glow ? 18 : 3.2f)); if (glow < .004f && g <= 0) glow = 0; time += dt; awake = g > .01f ? 4.0f : juce::jmax(0.0f, awake - dt);
     const uint32_t r = alive ? panel.proc.rows() : 0; for (int i = 0; i < 18; i++) { const float t = (r >> i & 1) ? 1.0f : 0.0f; if (down[i] != t) { down[i] += (t - down[i]) * juce::jmin(1.0f, dt * (t > down[i] ? 60 : 45)); if (std::abs(down[i] - t) < .02f) down[i] = t; } }
     /* the candle lives as long as somebody plays */
@@ -207,10 +207,10 @@ void Scene::step(float dt)
 /* the room, the instrument as it stands at this moment, and what stands before it: one picture */
 void Scene::compose()
 {
-    const float at = juce::jlimit(0.0f, 1.0f, (player.mean() - fold::LEAST) / (fold::MOST - fold::LEAST)) * (FRAMES - 1); const int i = juce::jlimit(0, FRAMES - 2, (int)at); if (want.exchange(i) != i) notify();
+    const float at = juce::jlimit(0.0f, 1.0f, (player.open() - fold::LEAST) / (fold::MOST - fold::LEAST)) * (FRAMES - 1); const int i = juce::jlimit(0, FRAMES - 2, (int)at); if (want.exchange(i) != i) notify();
     Ptr a, b; std::shared_ptr<Room> rm; int ia = -1, ib = -1; { const juce::ScopedLock l(lock); rm = room; for (int k = i; k >= 0 && ia < 0; k--) if (places[(size_t)k]) ia = k; for (int k = i + 1; k < FRAMES && ib < 0; k++) if (places[(size_t)k]) ib = k; if (ia < 0) { ia = ib; ib = -1; } if (ia >= 0) a = places[(size_t)ia]; if (ib >= 0) b = places[(size_t)ib]; }
-    if (a == nullptr || rm == nullptr) return; const float s = (float)rm->w / 1500.0f; auto mesh = fold::stand(player.pose); for (auto &c : mesh.p) for (auto &p : c) p = { p.x * s, (p.y + SCENE_AT - (float)SCENE_Y0) * s };
-    float most = 0; for (int c = 0; c < fold::COLS; c++) for (int r = 0; r < fold::ROWS; r++) most = juce::jmax(most, std::abs(mesh.p[c][r].x - shownMesh.p[c][r].x), std::abs(mesh.p[c][r].y - shownMesh.p[c][r].y)); bool turn = shownA != ia || shownB != ib || drawnRoom != rm || most > .30f || std::abs(glow - shownGlow) > .015f || (glow == 0 && shownGlow != 0); for (int k = 0; k < 18; k++) turn = turn || down[k] != shownDown[k]; if (!turn) return;
+    if (a == nullptr || rm == nullptr) return; const float s = (float)rm->w / 1500.0f; auto mesh = fold::stand(player.open()); for (auto &c : mesh.p) for (auto &p : c) p = { p.x * s, (p.y + SCENE_AT - (float)SCENE_Y0) * s };
+    float most = 0; for (int c = 0; c < fold::COLS; c++) for (int r = 0; r < fold::ROWS; r++) most = juce::jmax(most, std::abs(mesh.p[c][r].x - shownMesh.p[c][r].x), std::abs(mesh.p[c][r].y - shownMesh.p[c][r].y)); bool turn = shownA != ia || shownB != ib || drawnRoom != rm || most > .20f || std::abs(glow - shownGlow) > .015f || (glow == 0 && shownGlow != 0); for (int k = 0; k < 18; k++) turn = turn || down[k] != shownDown[k]; if (!turn) return;
     shownA = ia; shownB = ib; shownMesh = mesh; shownGlow = glow; std::copy(down, down + 18, shownDown);
     if (canvas.getWidth() != rm->w || canvas.getHeight() != rm->h || drawnRoom != rm) canvas = juce::Image(juce::Image::ARGB, rm->w, rm->h, false); drawnRoom = rm;
     { juce::Image::BitmapData bd(canvas, juce::Image::BitmapData::writeOnly); const warp::Canvas c { (uint32_t *)bd.data, bd.lineStride / 4, rm->w, rm->h }; const float f = at / (FRAMES - 1) * (ROOMS - 1); const int k = juce::jlimit(0, ROOMS - 2, (int)f); const auto mi = (uint32_t)juce::roundToInt(256 * (f - (float)k)); const auto &A = rm->px[k], &B = rm->px[k + 1];

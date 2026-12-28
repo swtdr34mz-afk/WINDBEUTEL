@@ -81,10 +81,9 @@ void WindbeutelProcessor::press(int n, float vel, int ch)
     auto &h = held[n]; if (h.down || h.waits) lift(n);
     const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;      /* not in the scale: silent */
     const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; h = { true, false, ch, n, vel, left, t.step }; resting = false; quietFor = 0;
-    if (left) struck(0, .35f + .75f * vel);
     if (left && n >= CHORDS) { chord(vel); return; }
     if (left) { h.engine = juce::jmax(wb::Reeds::LO, t.key); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine], leftLevel()); bellows.noteOn(h.engine + 12, vel * .9f, 300 + n, 0, tuning.semis[juce::jmin(127, h.engine + 12)], .8f * leftLevel()); return; }
-    h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, t.key - 12 * whole(OCT)); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); struck(1, .35f + .75f * vel); hand.noteOn(h.engine);
+    h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, t.key - 12 * whole(OCT)); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); hand.noteOn(h.engine);
 }
 void WindbeutelProcessor::lift(int n)
 {
@@ -93,7 +92,7 @@ void WindbeutelProcessor::lift(int n)
 /* the left hand that plays by itself */
 void WindbeutelProcessor::accompany(int n)
 {
-    auto off = [this](int v) { bellows.noteOff(400 + v); handKeys[v] = -1; }; auto on = [this](int v, int k, float lev, float vel) { k = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, k); handKeys[v] = k; bellows.noteOn(k, vel, 400 + v, 0, tuning.semis[k], lev * leftLevel(), false); struck(0, vel * (v < 2 ? .55f : .32f)); };
+    auto off = [this](int v) { bellows.noteOff(400 + v); handKeys[v] = -1; }; auto on = [this](int v, int k, float lev, float vel) { k = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, k); handKeys[v] = k; bellows.noteOn(k, vel, 400 + v, 0, tuning.semis[k], lev * leftLevel(), false); };
     if (!playsAlong()) { if (wasAlong) hand.stop(on, off); wasAlong = false; chordShown = -1; hand.run((float)n / (float)getSampleRate(), song, [](int, int, float, float) {}, [](int) {}, false); return; }
     wasAlong = true; hand.style = whole(LEFT) - L_LEGATO; hand.fixed = whole(KEY); hand.scale = whole(KIND); hand.song = whole(SONG); hand.pace = whole(PACE) == 0 ? .5f : whole(PACE) == 2 ? 2.f : 1.f; hand.life = value(LIFE) * 2;
     const float dt = (float)n / (float)getSampleRate(); hand.run(dt, song, on, off); if (song.runs) song.ppq += dt * song.bpm / 60; if (hand.turnHere && bellows.travel > .72f) bellows.change(.30f);
