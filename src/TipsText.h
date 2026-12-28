@@ -10,7 +10,7 @@ static const swtd::TipText kTips[] = {
     { "CHORDS", u8"Which eight chords it plays: three rounds to choose from. 1 is the oldest and simplest." },
     { "KEY", u8"The key for both hands. Choose one, and the white keys play its scale from middle C on: no wrong tones. AUTO: every key sounds as itself, and the left hand finds the key by listening. With a key chosen the chords are right from the first tone." },
     { "SCALE KIND", u8"The scale in this key, for the melody and for the chords. HARMONIC is the minor of the old tangos." },
-    { "SCALE", u8"On: with a KEY chosen the white keys are the scale, middle C is its root, the black keys are silent. Off: every key sounds as itself, only the left hand keeps to the scale." },
+    { "SCALE", u8"On: with a KEY chosen the white keys are the scale, middle C is its root, the black keys are the five tones between: in A MINOR the G sharp, the half step under the root, is the B flat key. Off: every key sounds as itself, only the left hand keeps to the scale." },
     { "BLACK KEYS", u8"Five tones of the scale lie on the five black keys instead, the white keys are silent." },
     { "PACE", u8"The beat of the left hand against the tempo of your song: half, as it is, or double. When the song stands still, your first tone is the one." },
     { "LEFT LEVEL", u8"How loud the left hand is against the melody." },

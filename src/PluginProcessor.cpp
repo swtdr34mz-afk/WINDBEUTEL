@@ -79,8 +79,9 @@ void WindbeutelProcessor::press(int n, float vel, int ch)
 {
     if (tuning.skips(n)) return;
     auto &h = held[n]; if (h.down || h.waits) lift(n);
-    const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;      /* not in the scale: silent */
-    const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; h = { true, false, ch, n, vel, left, t.step }; resting = false; quietFor = 0;
+    const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;
+    const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; if (left && n >= CHORDS && !t.own) return;      /* no chord of the scale stands on a tone between */
+    h = { true, false, ch, n, vel, left, t.step }; resting = false; quietFor = 0;
     if (left && n >= CHORDS) { chord(vel); return; }
     if (left) { h.engine = juce::jmax(wb::Reeds::LO, t.key); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine], leftLevel()); bellows.noteOn(h.engine + 12, vel * .9f, 300 + n, 0, tuning.semis[juce::jmin(127, h.engine + 12)], .8f * leftLevel()); return; }
     h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, t.key - 12 * whole(OCT)); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); hand.noteOn(h.engine);

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
- * SCALE: only tones of the scale come out of the keyboard, as on the flutes of this family. Every white key is a tone of it, middle C the root;
+ * SCALE: only tones of the scale come out of the keyboard, as on the flutes of this family. Every white key is a tone of it, middle C the root,
+ * and the five tones it leaves out lie on the five black keys, from low to high (in A MINOR the G sharp under the root is the B flat key);
  * or five of them lie on the five black keys. The left hand takes its chords from the same scale. Semitones from the root. */
 #pragma once
 namespace scales
@@ -34,14 +35,15 @@ inline Chord chord(int scale, int style, int song, int bar)
     const int *st = SCALES[scale].st; auto at = [&](int k) { return st[k % 7] + 12 * (k / 7); }; const int r = at(d - 1), third = at(d + 1) - r; return {r % 12, scale == MAJOR && d == 5 ? DOM : third == 4 ? MAJ : MIN};
 }
 inline int floorDiv(int a, int b) { return (a >= 0 ? a : a - b + 1) / b; }
-struct Tone { bool on; int key; int step; };      /* the key it sounds as; how many steps of the scale above the root next to middle C */
+struct Tone { bool on; int key; int step; bool own = true; };      /* the key it sounds as; how many steps of the scale above the root next to middle C; own: a tone of the scale */
 inline int home(int root) { return 60 + (root > 6 ? root - 12 : root); }
 inline int step(int scale, int n) { const int o = floorDiv(n, 7); return 12 * o + SCALES[scale].st[n - 7 * o]; }
 inline Tone map(int key, int mode, int scale, int root)
 {
     if (mode == OFF) return {true, key, 0};
     static const int W[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6}, B[12] = {-1, 0, -1, 1, -1, -1, 2, -1, 3, -1, 4, -1};
-    const int oct = floorDiv(key, 12) - 5, n = (mode == WHITE ? W : B)[key - 12 * (oct + 5)]; if (n < 0) return {false, key, 0};
+    const int oct = floorDiv(key, 12) - 5, pc = key - 12 * (oct + 5), n = (mode == WHITE ? W : B)[pc]; if (n < 0 && mode == BLACK) return {false, key, 0};
+    if (n < 0) { int left = B[pc], s = 0, q = 0; for (;; ++s) { while (q < 7 && SCALES[scale].st[q] < s) ++q; if (q < 7 && SCALES[scale].st[q] == s) continue; if (left-- == 0) break; } return {true, home(root) + 12 * oct + s, 7 * oct + q, false}; }      /* a black key: one of the five between */
     if (mode == WHITE) return {true, home(root) + step(scale, 7 * oct + n), 7 * oct + n};
     int s = 0; while (SCALES[scale].st[s] != SCALES[scale].five[n]) ++s; return {true, home(root) + 12 * oct + SCALES[scale].five[n], 7 * oct + s};
 }
