@@ -87,6 +87,10 @@ public:
     uint32_t rows() const { return rowsShown.load(); }   /* the rows of buttons that are down: 9 bits for the left side, 9 for the right */
     int heardKey() const { return keyShown.load(); }     /* the key the left hand hears, -1: none yet */
     int chordNow() const { return chordShown.load(); }   /* the chord it plays: root + 12 x (major, minor, seventh), -1: none */
+    float kick(int hand) { return kicks[hand].exchange(0.0f); }      /* the tones struck since the last time, left and right hand: the arms jerk */
+    void struck(int hand, float how) { kicks[hand] = juce::jmax(kicks[hand].load(), how); }
+    float trembling() const { return shakeShown.load(); }
+    float lively() const { return value(wbp::BREATH); }
     int beat() const { return blocks.load(); }           /* counts the blocks: a host may stop asking for sound */
     juce::String userName() const { const juce::ScopedLock l(nameLock); return user; }
     void setUserName(const juce::String &n) { const juce::ScopedLock l(nameLock); user = n; }
@@ -108,7 +112,7 @@ private:
     int chordTones[4] { -1, -1, -1, -1 };
     bool pedal = false; float cc2 = 1, cc11 = 1, wheel = 0, bendAll = 0, pressAll = 0, bend[17] {}, push[17] {}, vol = 1, wet = .3f, fade = 1, lastSize = -1; int untilControls = 0, quietFor = 0; bool resting = true;
     juce::RangedAudioParameter *params[wbp::NPARAM] {}; std::atomic<float> *raw[wbp::NPARAM] {};
-    std::atomic<float> openShown { .55f }, loudShown { 0 }; std::atomic<uint32_t> rowsShown { 0 }; std::atomic<int> blocks { 0 };
+    std::atomic<float> openShown { .55f }, loudShown { 0 }, shakeShown { 0 }, kicks[2] {}; std::atomic<uint32_t> rowsShown { 0 }; std::atomic<int> blocks { 0 };
     juce::CriticalSection nameLock; juce::String user; std::vector<float> L, R;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(WindbeutelProcessor)
 };

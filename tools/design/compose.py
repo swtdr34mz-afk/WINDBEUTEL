@@ -17,8 +17,10 @@ class Look:
         K,W,H=o.K,o.W,o.H; xx,yy=o.xx,o.yy; Z=np.zeros((H,W,3),'f4'); L=lin(S.astype('f4')); Z[o.y0:o.y0+L.shape[0]]=L[:H-o.y0]; Z=Z+A
         u,v=xx/W-.5,(yy/K-(TOP+BOT)/2)/(BOT-TOP); Z*=(1-.62*np.clip(np.sqrt((u*1.2)**2*2.2+v**2*.9)-.40,0,1)**1.1)[...,None]; Z=np.maximum(Z,0)**1.10*1.12
         return Z
-    def board(o,Z,fr):      # the wood round the picture: its shadow, its tone
-        K,yy=o.K,o.yy; a=fr[...,3]; sh=np.maximum(cv2.GaussianBlur(np.roll(a,round(7*K),0),(0,0),9*K),cv2.GaussianBlur(a,(0,0),3*K)*.8); sh[yy/K>(TOP+BOT)/2]=(cv2.GaussianBlur(a,(0,0),5*K)*.8)[yy/K>(TOP+BOT)/2]; Z*=(1-.80*np.clip(sh,0,1))[...,None]; F=lin(np.where(a[...,None]>1e-3,fr[...,:3],0)); o.hot=cv2.GaussianBlur(F.max(-1),(0,0),30*K) if o.hot is None else o.hot; F=F*np.clip(.16/np.maximum(o.hot,.16),.38,1)[...,None]**.9; F[:round(200*K)]*=np.array([1.04,.84,.62],'f4'); return Z*(1-a[...,None])+F*a[...,None]
+    def board(o,Z,fr,wood=True):      # the wood round the picture: its shadow, its tone
+        K,yy=o.K,o.yy; a=fr[...,3]; sh=np.maximum(cv2.GaussianBlur(np.roll(a,round(7*K),0),(0,0),9*K),cv2.GaussianBlur(a,(0,0),3*K)*.8); sh[yy/K>(TOP+BOT)/2]=(cv2.GaussianBlur(a,(0,0),5*K)*.8)[yy/K>(TOP+BOT)/2]; Z*=(1-.80*np.clip(sh,0,1))[...,None];
+        if not wood: return Z
+        F=lin(np.where(a[...,None]>1e-3,fr[...,:3],0)); o.hot=cv2.GaussianBlur(F.max(-1),(0,0),30*K) if o.hot is None else o.hot; F=F*np.clip(.16/np.maximum(o.hot,.16),.38,1)[...,None]**.9; F[:round(200*K)]*=np.array([1.04,.84,.62],'f4'); return Z*(1-a[...,None])+F*a[...,None]
     def words(o,on,alone=False):    # on(kind, index) -> alight. alone: without what the plugin writes itself
         K,W,H=o.K,o.W,o.H; q=2*K; new=lambda:Image.new('L',(W*2,H*2),0)
         def put(im,x,y,t,s,sp=0.):

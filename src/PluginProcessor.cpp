@@ -81,9 +81,10 @@ void WindbeutelProcessor::press(int n, float vel, int ch)
     auto &h = held[n]; if (h.down || h.waits) lift(n);
     const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;      /* not in the scale: silent */
     const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; h = { true, false, ch, n, vel, left, t.step }; resting = false; quietFor = 0;
+    if (left) struck(0, .35f + .75f * vel);
     if (left && n >= CHORDS) { chord(vel); return; }
     if (left) { h.engine = juce::jmax(wb::Reeds::LO, t.key); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine], leftLevel()); bellows.noteOn(h.engine + 12, vel * .9f, 300 + n, 0, tuning.semis[juce::jmin(127, h.engine + 12)], .8f * leftLevel()); return; }
-    h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, t.key - 12 * whole(OCT)); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); hand.noteOn(h.engine);
+    h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, t.key - 12 * whole(OCT)); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); struck(1, .35f + .75f * vel); hand.noteOn(h.engine);
 }
 void WindbeutelProcessor::lift(int n)
 {
@@ -92,7 +93,7 @@ void WindbeutelProcessor::lift(int n)
 /* the left hand that plays by itself */
 void WindbeutelProcessor::accompany(int n)
 {
-    auto off = [this](int v) { bellows.noteOff(400 + v); handKeys[v] = -1; }; auto on = [this](int v, int k, float lev, float vel) { k = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, k); handKeys[v] = k; bellows.noteOn(k, vel, 400 + v, 0, tuning.semis[k], lev * leftLevel(), false); };
+    auto off = [this](int v) { bellows.noteOff(400 + v); handKeys[v] = -1; }; auto on = [this](int v, int k, float lev, float vel) { k = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, k); handKeys[v] = k; bellows.noteOn(k, vel, 400 + v, 0, tuning.semis[k], lev * leftLevel(), false); struck(0, vel * (v < 2 ? .55f : .32f)); };
     if (!playsAlong()) { if (wasAlong) hand.stop(on, off); wasAlong = false; chordShown = -1; hand.run((float)n / (float)getSampleRate(), song, [](int, int, float, float) {}, [](int) {}, false); return; }
     wasAlong = true; hand.style = whole(LEFT) - L_LEGATO; hand.fixed = whole(KEY); hand.scale = whole(KIND); hand.song = whole(SONG); hand.pace = whole(PACE) == 0 ? .5f : whole(PACE) == 2 ? 2.f : 1.f; hand.life = value(LIFE) * 2;
     const float dt = (float)n / (float)getSampleRate(); hand.run(dt, song, on, off); if (song.runs) song.ppq += dt * song.bpm / 60; if (hand.turnHere && bellows.travel > .72f) bellows.change(.30f);
@@ -144,7 +145,7 @@ void WindbeutelProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Midi
     float most = 0; for (int i = 0; i < n; i++) most = juce::jmax(most, std::abs(buf.getSample(0, i))); uint32_t t = 0;
     for (int k = 0; k < 128; k++) if (held[k].down || held[k].waits) { const bool right = k >= SPLITKEY; const int row = 8 - juce::jlimit(0, 8, right ? (k - 60) / 4 : (k - 24) / 4); t |= 1u << (row + (right ? 9 : 0)); }
     for (int k : handKeys) if (k >= 0) t |= 1u << (8 - juce::jlimit(0, 8, (k - 36) / 4));
-    keyShown = hand.key; rowsShown = t; openShown = bellows.dir ? 1 - bellows.travel : bellows.travel; loudShown = juce::jlimit(0.f, 1.f, std::pow(most / juce::jmax(.05f, vol) * 3.2f, .6f));
+    keyShown = hand.key; rowsShown = t; openShown = bellows.dir ? 1 - bellows.travel : bellows.travel; shakeShown = bellows.shaking; loudShown = juce::jlimit(0.f, 1.f, std::pow(most / juce::jmax(.05f, vol) * 3.2f, .6f));
 }
 void WindbeutelProcessor::sound(const float *v) { for (int p = 0; p < NPARAM; p++) if (ofTheSound(p)) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p])); }
 void WindbeutelProcessor::setCurrentProgram(int i)

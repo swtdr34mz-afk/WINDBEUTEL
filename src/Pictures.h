@@ -43,6 +43,10 @@ inline Rgb unpack(const juce::Image &im)
     for (int y = 0; y < r.h; y++) { uint8_t *o = &r.p[(size_t)(y * r.w * 3)]; for (int x = 0; x < r.w; x++) { const auto c = b.getPixelColour(x, y); *o++ = c.getRed(); *o++ = c.getGreen(); *o++ = c.getBlue(); } }
     return r;
 }
+inline Rgb grey(const juce::Image &im)      /* one channel */
+{
+    Rgb r; r.w = im.getWidth(); r.h = im.getHeight(); r.p.resize((size_t)(r.w * r.h)); const juce::Image::BitmapData b(im, juce::Image::BitmapData::readOnly); for (int y = 0; y < r.h; y++) for (int x = 0; x < r.w; x++) r.p[(size_t)(y * r.w + x)] = b.getPixelColour(x, y).getGreen(); return r;
+}
 inline Rgb sized(const juce::String &name, int w, int h) { const Rgb a = unpack(load(name)); Rgb r; r.w = w; r.h = h; r.p.resize((size_t)(w * h * 3)); scale(a.p.data(), a.w, a.h, a.w * 3, r.p.data(), w, h, 3); return r; }
 inline juce::Image image(const Rgb &a)
 {
