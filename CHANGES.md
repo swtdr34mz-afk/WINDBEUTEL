@@ -2,7 +2,7 @@
 
 ## Unreleased
 - [major] An old bandoneon. No samples: every steel reed is calculated while you play, and all of them hang on one real bellows
-- One hand is enough: play the melody and the LEFT HAND plays along. Eight bars of chords that always come home again, held or as a WALTZ, a TANGO or a POLKA, and three different rounds for each. However fast you play, the chords stay calm
+- One hand is enough: play the melody and the LEFT HAND plays along. Eight chords that always come home again, held or as a WALTZ, a TANGO or a POLKA, and three rounds to choose from. However fast you play, the chords stay calm
 - It keeps the beat of your song. When the song stands still, your first tone is the one
 - Choose a KEY and the white keys play its scale, seven scales from HARMONIC to GYPSY. The left hand keeps to the same one, so nothing can go wrong. BLACK KEYS puts five tones on the black ones
 - SPLIT for two hands: basses and one-finger chords on the left, the melody on the right

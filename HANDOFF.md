@@ -1,7 +1,7 @@
 # HANDOFF - WINDBEUTEL (free reeds, all calculated, no samples)
 
-**State 28.12.2026:** test version 6 for Windows out for judgement (PR 1, `test` + `hold`): fixed rounds of chords, AGE instead of TAPE. Not released.
-**Next:** verdict on the rounds and on AGE; then the MOVEMENT of the bellows, which is not good enough yet for the owner (it melts between 41 pictures; suspect that this is what looks wrong). Before release: skill `swtdr34mz-plugin-pruefer`, website card, manual, Discord text for the postman. Release only when the owner says so.
+**State 28.12.2026:** freed for release 1.0 by the owner. PR 1 merges by itself, the release follows, then the postman merges the website card and the manual (website PR "WINDBEUTEL", `after-release`).
+**Next:** the MOVEMENT of the bellows, first update after 1.0. It is not good enough yet for the owner (it melts between 41 pictures; suspect: half-way places show double, soft folds, compare `scene.still`). Verdict on the fixed rounds and AGE WORN / RUIN still open. New look: new `play.png` for the card (`wb_test shots x y`) and the manual's pictures.
 
 **Decided**
 - Bandoneon only. Accordion and bass were in test version 1 and sounded bad, perhaps plugins of their own one day (their numbers: `dsp/reeds.h` in commit 756318e). INIT = accepted listening example 1, do not change its sound (`tools/render.cpp` renders it).

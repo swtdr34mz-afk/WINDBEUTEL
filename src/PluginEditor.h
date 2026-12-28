@@ -86,7 +86,7 @@ public:
     void fit(double scale);
     bool settled() const { return shownA >= 0; }
     void now();                               /* waits until the picture for the present place is there (tests) */
-    float open = -1, glow = 0;
+    float open = -1, glow = 0; bool still = false;      /* still: only the drawn places, nothing between them (pictures for the website) */
 private:
     struct Part { juce::Image im; juce::Rectangle<float> box; };
     struct Frame { int at = -1; double px = 0; uint32_t used = 0; Part base, cloth[2], row[18]; bool raw = true; };      /* raw: made by the thread, not yet the system's kind of image */

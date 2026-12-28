@@ -3,11 +3,11 @@
 #include "SwtdHelp.h"
 
 static const swtd::TipText kTips[] = {
-    { "OCT", u8"Everything one or two octaves lower. It moves only the right hand." },
+    { "OCT", u8"The right hand one or two octaves lower." },
     { "SAG", u8"A tired player: every tone a little late, a little low at first. Off, light, medium, heavy. It belongs to your playing, not to the sound." },
     { "AGE", u8"How much the instrument has been through. OLD: the reeds no longer quite agree, the tone is warmer. WORN: the bellows leaks, the leather creaks when it turns, the buttons are loose. RUIN: some keys speak late and shiver, always the same ones." },
-    { "LEFT HAND", u8"You play the melody, the left hand accompanies you: eight bars of chords in your key that always find home again, in the tempo of your song. LEGATO holds one chord for every bar. WALTZ: bass, chord, chord. TANGO and POLKA: the same in four and in two. SPLIT: you play it yourself, with the keys below middle C." },
-    { "CHORDS", u8"Which eight bars it plays. Every rhythm and every scale has its own three. 1 is the oldest and simplest." },
+    { "LEFT HAND", u8"You play the melody, the left hand accompanies you: eight chords in your key that always find home again, in the tempo of your song. LEGATO holds one chord for a whole bar. WALTZ: bass, chord, chord. TANGO and POLKA: the same in four and in two. SPLIT: you play it yourself, with the keys below middle C." },
+    { "CHORDS", u8"Which eight chords it plays: three rounds to choose from. 1 is the oldest and simplest." },
     { "KEY", u8"The key for both hands. Choose one, and the white keys play its scale from middle C on: no wrong tones. AUTO: every key sounds as itself, and the left hand finds the key by listening. With a key chosen the chords are right from the first tone." },
     { "SCALE KIND", u8"The scale in this key, for the melody and for the chords. HARMONIC is the minor of the old tangos." },
     { "SCALE", u8"On: with a KEY chosen the white keys are the scale, middle C is its root, the black keys are silent. Off: every key sounds as itself, only the left hand keeps to the scale." },

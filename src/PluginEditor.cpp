@@ -188,7 +188,7 @@ void Scene::step(float dt)
     const bool alive = quiet < .5f; const float to = panel.proc.open(), g = alive ? panel.proc.loud() : 0.0f; if (open < 0) open = to; const float d = to - open; open += d * juce::jmin(1.0f, dt * 7); if (std::abs(d) < .0006f) open = to;      /* where it turns round it swings */
     glow += (g - glow) * juce::jmin(1.0f, dt * (g > glow ? 18 : 3.2f)); if (glow < .004f && g <= 0) glow = 0; time += dt; awake = g > .01f ? 4.0f : juce::jmax(0.0f, awake - dt);
     bool moved = false; const uint32_t r = alive ? panel.proc.rows() : 0; for (int i = 0; i < 18; i++) { const float t = (r >> i & 1) ? 1.0f : 0.0f; if (down[i] != t) { down[i] += (t - down[i]) * juce::jmin(1.0f, dt * (t > down[i] ? 38 : 20)); if (std::abs(down[i] - t) < .02f) down[i] = t; moved = true; } }
-    const float at = juce::jlimit(0.0f, 1.0f, open) * (FRAMES - 1); const int i = juce::jmin(FRAMES - 2, (int)at); ahead = d >= 0 ? 1 : -1; if (want != i) { want = i; notify(); }
+    const float full = juce::jlimit(0.0f, 1.0f, open) * (FRAMES - 1), at = still ? std::round(full) : full; const int i = juce::jmin(FRAMES - 2, (int)at); ahead = d >= 0 ? 1 : -1; if (want != i) { want = i; notify(); }
     /* the candle lives as long as somebody plays */
     flame = awake > 0 ? juce::jmin(1.0f, awake) * (.5f + .30f * std::sin(time * 7.1f + 2 * std::sin(time * 2.3f)) + .20f * std::sin(time * 17.0f + std::sin(time * 5.0f))) : 0.0f;
     { const juce::ScopedLock l(lock); auto x = find(i), y = find(i + 1); if (x != nullptr) { a = x; b = y; x->used = ++clock; if (y != nullptr) y->used = ++clock; } }
