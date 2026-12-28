@@ -71,7 +71,7 @@ kit_loft=loft
 def bellows():
     n,F,dep=3,5,.66; fr=.055; part=(1-fr*(n-1))/n; T=lambda t,P,dx=0.:(t,P,dx)
     def loft(Q,*a,**k):      # as it stands now; and in the attribute 'rest' how it stood when the print was laid on it
-        put_=lambda phi,r:[[at(-phi+2*phi*t,dx,r)@Vector((0,y,z)) for y,z in P] for t,P,dx in Q]; o=kit_loft(put_(PHI,R),*a,**k); at_=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); q=np.array([v for w in put_(PHI0,R0) for v in w],'f4'); assert len(q)==len(at_.data); at_.data.foreach_set('vector',q.ravel()); return o
+        put_=lambda phi,r:[[at(-phi+2*phi*t,dx,r)@Vector((0,y,z)) for y,z in P] for t,P,dx in Q]; o=kit_loft(put_(PHI,R),*a,**k); at_=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); q=np.array([v for w in put_(PHI0,R0) for v in w],'f4'); assert len(q)==len(at_.data); at_.data.foreach_set('vector',q.ravel()); o.data.attributes.new('laid','FLOAT','POINT').data.foreach_set('value',np.ones(len(q),'f4')); return o
     for k in range(n):
         t0=k*(part+fr); Q=[T(t0,outline(h-dep,.2,5))]
         for i in range(F):
@@ -146,7 +146,7 @@ if P_=='room':      # everything but the instrument: it is not to be seen, but i
     exr(False); ALL=set(s.objects); seen(ALL-INST-FORE); go(out+'.room',spp)
     if GLOW:
         for n,b in (('l',(0,380,220,260)),('r',(1280,380,220,260))):
-            crop(*b); exr(False); seen(ALL-INST); go(out+'.with'+n,2*spp); exr(True); s.cycles.film_transparent_glass=True; s.cycles.film_transparent_roughness=.2; seen(FORE); go(out+'.fore'+n,2*spp)
+            crop(*b); exr(False); seen(ALL-INST,ALL); go(out+'.with'+n,2*spp); exr(True); s.cycles.film_transparent_glass=True; s.cycles.film_transparent_roughness=.2; seen(FORE); go(out+'.fore'+n,2*spp)
         w=[o for o in FORE if o.name.startswith('wine')]; g=G('white'); g.set(Base_Color=(0,0,0),Emission_Color=(1,1,1),Emission_Strength=1.); [o.data.materials.clear() or o.data.materials.append(g.m) for o in w]; seen(set(w)); go(out+'.wine',32)
     sys.exit(0)
 if P_:      # one place of the bellows: the instrument alone, cut out
