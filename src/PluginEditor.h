@@ -1,0 +1,150 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (C) 2026 swtdr34mz (WINDBEUTEL) */
+/* Paris, evening. An old box before the station clock, its bellows spread like a sun. It opens and closes with the air the engine really moves, the cloth behind the carving glows as loud as it
+ * sounds, the buttons at its ends go down with the keys. Everything is rendered (tools/design): the bellows in 41 places, the board dark and alight, the knobs in 64 positions where they stand. */
+#pragma once
+#include "PluginProcessor.h"
+#include "Pictures.h"
+#include "SwtdKofi.h"
+#include "SwtdHelp.h"
+#include "SwtdGrip.h"
+#include "SwtdWelcome.h"
+#include "SectionZoom.h"
+#include <array>
+
+namespace wb_ui {
+class Panel;
+/* one light: cut out of the lit picture, laid over the dark one, as strong as it shines */
+struct Lamp { juce::Image light; juce::Rectangle<float> box; float v = 0, shown = 0; void draw(juce::Graphics &, float level) const; bool towards(float to, float dt, float up, float down); };
+class Control : public juce::Component      /* a turned knob, and the little holes around it, alight as far as it is turned */
+{
+public:
+    static constexpr int SIDE = 116;
+    Control(Panel &p, int index, int param);
+    void paint(juce::Graphics &) override;
+    bool hitTest(int, int) override;
+    void mouseDown(const juce::MouseEvent &) override;
+    void mouseDrag(const juce::MouseEvent &) override;
+    void mouseUp(const juce::MouseEvent &) override;
+    void mouseDoubleClick(const juce::MouseEvent &) override;
+    void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
+    void mouseEnter(const juce::MouseEvent &) override;
+    void mouseExit(const juce::MouseEvent &) override;
+    const int param; float drawn = -1;
+private:
+    void make(float value);
+    Panel &panel; const int index; float start = 0; bool open = false; swtd::Grip grip; juce::Image body; double madeFor = 0;
+};
+class Bead : public juce::Component         /* a switch: a small lamp */
+{
+public:
+    Bead(Panel &p, int index, int param, int width);
+    void paint(juce::Graphics &) override; void step(float dt);
+    void mouseDown(const juce::MouseEvent &) override;
+    void mouseEnter(const juce::MouseEvent &) override { repaint(); }
+    void mouseExit(const juce::MouseEvent &) override { repaint(); }
+    bool on() const;
+    const int index, param; Lamp lamp;
+private:
+    Panel &panel;
+};
+class Word : public juce::Component         /* OCT, SAG, AGE, the left hand: one of the words glows */
+{
+public:
+    Word(Panel &p, int index, int param, int value);
+    bool hitTest(int x, int) override { return x >= 3 && x < getWidth() - 3; }      /* (the light reaches further than the word) */
+    void paint(juce::Graphics &) override;
+    void mouseDown(const juce::MouseEvent &) override;
+    void mouseEnter(const juce::MouseEvent &) override { repaint(); }
+    void mouseExit(const juce::MouseEvent &) override { repaint(); }
+    void step(float dt);
+    bool on() const; const int index, param, value; Lamp lamp;
+private:
+    Panel &panel;
+};
+class Slot : public juce::Component      /* under glass: the key, and the scale both hands play in. A click opens the list */
+{
+public:
+    Slot(Panel &p, int param, const float *box);
+    void paint(juce::Graphics &) override;
+    void mouseDown(const juce::MouseEvent &) override;
+    void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &) override;
+    void mouseEnter(const juce::MouseEvent &) override { repaint(); }
+    void mouseExit(const juce::MouseEvent &) override { repaint(); }
+    void step(); juce::String text() const; float level() const; const int param;
+private:
+    juce::String seen; float lit = -1; Panel &panel;
+};
+/* the picture. The places of the bellows come from a thread of its own, the last few are kept; between two of them it melts */
+class Scene : public juce::Component, private juce::Thread
+{
+public:
+    explicit Scene(Panel &p);
+    ~Scene() override { stopThread(4000); }
+    void paint(juce::Graphics &) override;
+    void step(float dt);
+    void fit(double scale);
+    bool settled() const { return shownA >= 0; }
+    void now();                               /* waits until the picture for the present place is there (tests) */
+    float open = -1, glow = 0; bool still = false;      /* still: only the drawn places, nothing between them (pictures for the website) */
+private:
+    struct Part { juce::Image im; juce::Rectangle<float> box; };
+    struct Frame { int at = -1; double px = 0; uint32_t used = 0; Part base, cloth[2], row[18]; bool raw = true; };      /* raw: made by the thread, not yet the system's kind of image */
+    using Ptr = std::shared_ptr<Frame>;
+    void run() override; static Ptr make(int at, double px); Ptr find(int at);
+    Panel &panel; juce::CriticalSection lock; std::vector<Ptr> kept; std::atomic<int> want { -1 }, ahead { -1 }; std::atomic<double> wantPx { 0 }; uint32_t clock = 0;
+    Ptr a, b; int shownA = -1; float shownMix = 0, shownGlow = -1, shownFlame = 0, down[18] {}, wait = 0, awake = 0, flame = 0, time = 0; int beatSeen = -1; float quiet = 0;
+};
+class Help : public swtd::HelpButton { public: using swtd::HelpButton::HelpButton; void paint(juce::Graphics &) override; };
+class Cup : public swtd::KofiButton { public: void paint(juce::Graphics &) override; };
+class Panel : public juce::Component, private juce::Timer
+{
+public:
+    static constexpr int W = 1500, H = 1012;
+    explicit Panel(WindbeutelProcessor &);
+    void paint(juce::Graphics &) override;
+    void mouseDown(const juce::MouseEvent &) override;
+    void step(int dir);
+    void askName();
+    juce::String at(juce::Point<int>) const;
+    juce::String soundName() const { const auto u = proc.userName(); return u.isNotEmpty() ? u : proc.getProgramName(proc.program); }
+    void fit(double scale);
+    static std::vector<szoom::Section> sections();
+    void show(int p); void say(const juce::String &t, double ms = 1300);
+    int shownNow() const { return shown; }
+    void choose(int param, int v); void chooseScale(int v);
+    void tick(float dt);
+    juce::Font font(float h, float kern = 0) const { return juce::Font(juce::FontOptions(face)).withPointHeight(h).withExtraKerningFactor(kern); }
+    void hotText(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float level, float most = 1e6f) const;      /* writing that glows */
+    void write(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float most = 1e6f) const;      /* centred on its capitals */
+    const pics::Rgb &knobs(int place);                                  /* the row of knobs at one of its 64 positions */
+    WindbeutelProcessor &proc;
+    juce::OwnedArray<Control> controls; juce::OwnedArray<Bead> beads; juce::OwnedArray<Word> words; Scene scene; Slot key, kind;
+    Cup kofi; Help help { "windbeutel" };
+    juce::Image back; pics::Rgb dark, lit; double px = 0; juce::Typeface::Ptr face;
+private:
+    void timerCallback() override;
+    void menu(); void done(bool keep);
+    struct Glow { juce::String key; juce::Image im; uint32_t used = 0; }; mutable Glow glows[14]; mutable uint32_t glowClock = 0;
+    struct Strip { int at = -1; uint32_t used = 0; pics::Rgb im; } strips[10]; uint32_t stripClock = 0;
+    juce::TextEditor entry; int shown = -1; juce::String seen, note; double noteEnd = 0, last = 0;
+};
+}
+class WindbeutelEditor : public juce::AudioProcessorEditor, private juce::Timer
+{
+public:
+    explicit WindbeutelEditor(WindbeutelProcessor &);
+    ~WindbeutelEditor() override;
+    void paint(juce::Graphics &g) override { g.fillAll(juce::Colour(0xff0a0603)); }
+    void resized() override;
+    void sharp() { stopTimer(); nearBefore = 0; timerCallback(); }
+    wb_ui::Panel panel;
+    szoom::Driver zoom;                      /* (after the panel: gone before it) */
+    juce::Component *welcomeCard() const { return card.get(); }
+private:
+    void timerCallback() override;
+    std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card; double nearBefore = 0;
+    double wanted() const;
+    WindbeutelProcessor &proc; bool ready = false;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(WindbeutelEditor)
+};

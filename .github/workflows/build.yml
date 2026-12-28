@@ -64,7 +64,7 @@ jobs:
           else m='[{"os": "windows-latest", "name": "Windows"}, {"os": "ubuntu-22.04", "name": "Linux"}]'; fi
           echo "matrix=$m" >> "$GITHUB_OUTPUT"; echo "mac=$WANT_MAC" >> "$GITHUB_OUTPUT"; echo "$m"
 
-  # the plugin's tests (tools/wb_test.cpp: start values, tuning, the three instruments,
+  # the plugin's tests (tools/wb_test.cpp: start values, tuning, the reeds and the bellows,
   # the bellows, the left hand, MPE, the state) and the panel as a picture
   tests:
     runs-on: ubuntu-latest

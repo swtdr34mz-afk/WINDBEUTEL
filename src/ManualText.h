@@ -1,0 +1,36 @@
+/* the offline manual of WINDBEUTEL */
+#pragma once
+#include "SwtdHelp.h"
+
+static const swtd::ManLine kManual[] = {
+    { 'P', "An old bandoneon. No samples: every steel reed is calculated while you play, and all of them hang on one bellows.", "" },
+    { 'H', "The bellows", "" },
+    { 'P', "All tones share the same air. Play harder and the whole box gets louder and brighter. Hold many keys and the pressure gives way a little. The picture shows the bellows as the engine moves it: it opens, runs out of air and turns round, most of the time in a gap between your phrases.", "" },
+    { 'R', "Velocity", "how hard the arms work, and how fast the reed starts" },
+    { 'R', "Aftertouch", "more pressure while you hold a tone, with MPE for every finger on its own" },
+    { 'R', "Mod wheel", "shakes the bellows (the same as SHAKE)" },
+    { 'R', "CC 11, CC 2", "the arms themselves: draw a curve and you play the bellows" },
+    { 'R', "Sustain pedal", "holds the keys" },
+    { 'H', "KEY and SCALE", "" },
+    { 'P', "Choose a KEY, and the white keys play its scale. Middle C is the root, whatever the key. Both hands keep to it, so nothing can go wrong. With KEY on AUTO every key sounds as itself.", "" },
+    { 'R', "MINOR, HARMONIC, MAJOR", "The three most songs live in. HARMONIC is the minor of the old tangos." },
+    { 'R', "DORIAN, PHRYGIAN", "Minor with a bright sixth, minor with a dark second." },
+    { 'R', "SPANISH, GYPSY", "The two with the large step in them." },
+    { 'R', "SCALE", "Switch it off if you know your way round the keys: then only the left hand keeps to the scale." },
+    { 'R', "BLACK KEYS", "Five tones of the scale on the five black keys instead." },
+    { 'H', "LEFT HAND", "" },
+    { 'P', "You need only one hand. Play the melody, and the left hand accompanies you the way it has always been done: eight chords that go out and come home again, over and over. With a KEY chosen your tones do not change them, so play as fast as you like. With KEY on AUTO the hand listens for your key first, and may correct itself when a round begins. Where one of them would rub, the hand leaves that tone out of its chord.", "" },
+    { 'R', "LEGATO", "One held chord for every bar of your song, with PACE at 1. Otherwise for four beats." },
+    { 'R', "WALTZ", "Three beats: bass, chord, chord." },
+    { 'R', "TANGO", "Four short, strict strokes, one and three heavy, and a little drag into the next bar." },
+    { 'R', "POLKA", "Two beats: bass, chord, bass, chord." },
+    { 'R', "CHORDS", "Three rounds to choose from. 1 is the simplest." },
+    { 'R', "PACE", "Half, normal or double time against your song. If the song stands still, your first tone is the one." },
+    { 'R', "LEVEL", "How loud the left hand is." },
+    { 'P', "In a song with three beats in the bar the waltz follows the bars. In any other song it starts with your first tone. When you stop, it plays one last chord at home and stops too.", "" },
+    { 'H', "SPLIT: with two hands", "" },
+    { 'R', "C2 to B2", "Chords. One key: major. With any second key above it: minor. With two more: seventh. With three more: minor seventh. With a KEY chosen every white key is the chord that belongs there. (Middle C is C3 here.)" },
+    { 'R', "Below C2", "Basses, always in two octaves." },
+    { 'H', "Right-click", "" },
+    { 'P', "On any knob: MIDI Learn and your DAW's own menu. Double-click a knob: back to its start value.", "" },
+};
