@@ -17,7 +17,10 @@ class G:     # short names for shader nodes
     def op(g,o,a,b=0.,clamp=False): q=g.n('Math',operation=o,use_clamp=clamp); g.put(q.inputs[0],a); g.put(q.inputs[1],b); return q.outputs[0]
     def rng(g,v,a,b,c=0.,d=1.,smooth=True): q=g.n('MapRange',interpolation_type='SMOOTHSTEP' if smooth else 'LINEAR'); g.put(q.inputs[0],v); [g.put(q.inputs[i+1],x) for i,x in enumerate((a,b,c,d))]; return q.outputs[0]
     def mix(g,f,a,b,mode='MIX'): q=g.n('Mix',data_type='RGBA',blend_type=mode); g.put(q.inputs[0],f); g.put(q.inputs[6],a); g.put(q.inputs[7],b); return q.outputs[2]
-    def co(g,scale=(1,1,1),loc=None): t=g.n('TexCoord'); q=g.n('Mapping'); q.inputs['Scale'].default_value=scale; g.L(t.outputs['Object'],q.inputs[0]); (g.L(loc,q.inputs['Location']) if loc else None); return q.outputs[0]
+    def co(g,scale=(1,1,1),loc=None): q=g.n('Mapping'); q.inputs['Scale'].default_value=scale; g.L(g.rest(),q.inputs[0]); (g.L(loc,q.inputs['Location']) if loc else None); return q.outputs[0]
+    def rest(g):      # where a point lies on the thing itself: the folds move, their print must stay on the paper (attribute 'rest', where 'laid' is 1; else the object's own place)
+        if not hasattr(g,'_rest'): t=g.n('TexCoord'); a=g.n('Attribute',attribute_name='rest'); q=g.n('Mix',data_type='VECTOR'); k=g.n('Attribute',attribute_name='laid'); g.L(k.outputs['Fac'],q.inputs[0]); g.L(t.outputs['Object'],q.inputs[4]); g.L(a.outputs['Vector'],q.inputs[5]); g._rest=q.outputs[1]
+        return g._rest
     def noise(g,vec,scale,det=6,ro=.6,dist=0.): q=g.n('TexNoise'); g.L(vec,q.inputs['Vector']); [q.inputs[k].__setattr__('default_value',v) for k,v in (('Scale',scale),('Detail',det),('Roughness',ro),('Distortion',dist))]; return q.outputs['Fac']
     def ramp(g,f,cols): return ramp(g.nt,f,cols)
     def bump(g,h,k,d,n=None): q=g.n('Bump'); q.inputs['Strength'].default_value=k; q.inputs['Distance'].default_value=d; g.L(h,q.inputs['Height']); (g.L(n,q.inputs['Normal']) if n else None); return q.outputs[0]

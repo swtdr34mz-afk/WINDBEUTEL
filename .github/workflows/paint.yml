@@ -1,0 +1,17 @@
+# how long one moving picture takes under Windows (tools/paint_bench.cpp). Runs only when a branch paint/... is pushed.
+name: paint
+on:
+  push:
+    branches: ['paint/**']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - shell: bash
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DWB_TOOLS=ON -DWB_FORMATS=VST3 && cmake --build build --config Release --parallel 4 --target paint_bench && find build -name 'paint_bench.exe' -exec {} \;

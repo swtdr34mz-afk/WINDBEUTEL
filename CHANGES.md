@@ -1,6 +1,9 @@
 # Changes
 
 ## Unreleased
+- [minor] The bellows moves like a real one now. It folds up almost all the way and opens wide, in one long, calm pull, and turns round softly when the air runs out
+- The picture stays sharp while it moves, at up to 60 pictures a second. Before, it went soft again and again and the gold print slid across the folds
+- SHAKE makes the bellows tremble
 
 ## 1.0
 - An old bandoneon. No samples: every steel reed is calculated while you play, and all of them hang on one real bellows

@@ -6,7 +6,6 @@
 #include "UserPresets.h"
 #include "TipsText.h"
 #include "ManualText.h"
-#include "Keys.h"
 using namespace wb_ui; using namespace wbp; using juce::Colour;
 
 /* the layout is that of tools/design/place.py, written to Keys.h by assets.py */
@@ -151,57 +150,80 @@ void Slot::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetail
 /* ---- the picture */
 constexpr int SCENE_H = SCENE_Y1 - SCENE_Y0; constexpr double NATIVE = 1.25;      /* the pictures are 1875 wide: more pixels than that they do not have */
 Scene::Scene(Panel &p) : juce::Thread("windbeutel picture"), panel(p) { setInterceptsMouseClicks(false, false); setOpaque(false); }
+/* a rendered cut-out at the window's size. box: on the panel; mask: how solid it is (empty: solid) */
+static warp::Layer cutout(const juce::String &pic, const juce::String &mask, const float *box, float s)
+{
+    const auto c = pics::unpack(pics::load(pic)); warp::Layer l; l.x = box[0] * s; l.y = (box[1] - (float)SCENE_Y0) * s; l.w = juce::jmax(2, juce::roundToInt(box[2] * s)); l.h = juce::jmax(2, juce::roundToInt(box[3] * s)); const size_t n = (size_t)(l.w * l.h); std::vector<uint8_t> rgb(n * 3), al(n, 255);
+    pics::scale(c.p.data(), c.w, c.h, c.w * 3, rgb.data(), l.w, l.h, 3); if (mask.isNotEmpty()) { const auto a = pics::grey(pics::load(mask)); pics::scale(a.p.data(), a.w, a.h, a.w, al.data(), l.w, l.h, 1); }
+    l.px.resize(n); for (size_t i = 0; i < n; i++) { juce::PixelARGB p(al[i], rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]); p.premultiply(); l.px[i] = p.getNativeARGB(); } return l;
+}
 Scene::Ptr Scene::make(int at, double px)
 {
-    auto f = std::make_shared<Frame>(); f->at = at; f->px = px; const juce::String n = juce::String(at).paddedLeft('0', 2); const float s = (float)px;
-    const auto src = pics::unpack(pics::load("s" + n + "_jpg")); const int w = juce::jmax(4, juce::roundToInt(1500 * px)), h = juce::jmax(4, juce::roundToInt(SCENE_H * px)); pics::Rgb base; base.w = w; base.h = h; base.p.resize((size_t)(w * h * 3)); pics::scale(src.p.data(), src.w, src.h, src.w * 3, base.p.data(), w, h, 3);
-    f->base = { pics::image(base), { 0, (float)SCENE_Y0, 1500, (float)h / s } };
-    /* a part of the other picture, laid over this one where they differ; `weight` in panel units */
-    auto over = [&](const pics::Rgb &o, const float *box, juce::Rectangle<float> r, bool light, auto weight) {
-        const auto q = r.getIntersection({ box[0], box[1], box[2], box[3] }).translated(0, -(float)SCENE_Y0).transformedBy(juce::AffineTransform::scale(s)).getSmallestIntegerContainer().getIntersection({ 0, 0, w, h }); Part p; if (q.getWidth() < 1 || q.getHeight() < 1) return p; auto im = pics::blank(q.getWidth(), q.getHeight()); p.box = { (float)q.getX() / s, (float)q.getY() / s + SCENE_Y0, (float)q.getWidth() / s, (float)q.getHeight() / s };
-        const float kx = (float)o.w / box[2], ky = (float)o.h / box[3]; const juce::Image::BitmapData bd(im, juce::Image::BitmapData::writeOnly);
-        for (int y = 0; y < q.getHeight(); y++) for (int x = 0; x < q.getWidth(); x++) { const float X = ((float)(x + q.getX()) + .5f) / s, Y = ((float)(y + q.getY()) + .5f) / s + SCENE_Y0; float a = weight(X, Y); if (a <= .004f) continue; float c[3]; tap(o, (X - box[0]) * kx - .5f, (Y - box[1]) * ky - .5f, c); const uint8_t *B = &base.p[(size_t)(((y + q.getY()) * w + x + q.getX()) * 3)];
-            if (light) { const float most = juce::jmax(c[0] - (float)B[0], c[1] - (float)B[1], c[2] - (float)B[2]); a *= sm(6, 24, most); if (a <= .004f) continue; }
-            const int A = juce::roundToInt(255 * a); ((juce::PixelARGB *)bd.getPixelPointer(x, y))->setARGB((uint8_t)A, (uint8_t)juce::jmin(A, (int)(c[0] * a + .5f)), (uint8_t)juce::jmin(A, (int)(c[1] * a + .5f)), (uint8_t)juce::jmin(A, (int)(c[2] * a + .5f))); }
-        p.im = im; return p; };
+    auto f = std::make_shared<warp::Place>(); const juce::String n = juce::String(at).paddedLeft('0', 2); const float s = (float)px; f->mesh = fold::stand(fold::LEAST + (fold::MOST - fold::LEAST) * (float)at / (FRAMES - 1)); for (auto &c : f->mesh.p) for (auto &p : c) p = { p.x * s, (p.y + SCENE_AT - (float)SCENE_Y0) * s };
+    f->body = cutout("s" + n + "_jpg", "s" + n + "a_png", BOXES[at][0], s);
     for (int k = 0; k < 2; k++) {
-        const juce::String side = k ? "r" : "l"; { const auto o = pics::unpack(pics::load("g" + n + side + "_jpg")); const float *b = CLOTH[at][k]; f->cloth[k] = over(o, b, { b[0], b[1], b[2], b[3] }, true, [b](float X, float Y) { return sm(0, 12, juce::jmin(X - b[0], b[0] + b[2] - X)) * sm(0, 12, juce::jmin(Y - b[1], b[1] + b[3] - Y)); }); }
-        const auto o = pics::unpack(pics::load("e" + n + side + "_jpg")); const float *b = ENDS[at][k];
-        for (int r = 0; r < 9; r++) { const float *q = ROWS[at][k][r]; const float ex = std::abs(q[2]) * q[4] + std::abs(q[3]) * q[5] + 2, ey = std::abs(q[3]) * q[4] + std::abs(q[2]) * q[5] + 2; f->row[k * 9 + r] = over(o, b, juce::Rectangle<float>(2 * ex, 2 * ey).withCentre({ q[0], q[1] }), false, [q](float X, float Y) { const float dx = X - q[0], dy = Y - q[1], l = std::abs(dx * q[2] + dy * q[3]), t = std::abs(-dx * q[3] + dy * q[2]); return (1 - sm(q[4] - 3, q[4], l)) * (1 - sm(q[5] - 2.6f, q[5], t)); }); }
+        const juce::String side = k ? "r" : "l"; auto &g = f->extra[k], &e = f->extra[2 + k]; const auto &b = f->body; const float *bg = BOXES[at][1 + k]; g = cutout("g" + n + side + "_jpg", {}, bg, s); e = cutout("e" + n + side + "_jpg", "e" + n + side + "a_png", BOXES[at][3 + k], s);
+        /* the glow: only where it is brighter than without; and as solid as the instrument itself */
+        auto &mark = f->body.mark; mark.resize(b.px.size(), 0); g.weight.assign(g.px.size(), 0);
+        for (int y = 0; y < g.h; y++) for (int x = 0; x < g.w; x++) { const int X = juce::roundToInt((float)x + g.x - b.x), Y = juce::roundToInt((float)y + g.y - b.y); if (X < 0 || Y < 0 || X >= b.w || Y >= b.h) continue; const uint32_t B = b.px[(size_t)(Y * b.w + X)]; auto &G = g.px[(size_t)(y * g.w + x)]; const int a = (int)(B >> 24); if (a < 8) { G = 0; continue; }
+            juce::PixelARGB c((uint8_t)a, (uint8_t)(G >> 16), (uint8_t)(G >> 8), (uint8_t)G); int most = 0; { juce::PixelARGB o; std::memcpy(&o, &B, 4); o.unpremultiply(); most = juce::jmax(c.getRed() - o.getRed(), c.getGreen() - o.getGreen(), c.getBlue() - o.getBlue()); } c.premultiply(); G = c.getNativeARGB();
+            const float edge = juce::jmin((float)juce::jmin(x, g.w - 1 - x), (float)juce::jmin(y, g.h - 1 - y)) / s; g.weight[(size_t)(y * g.w + x)] = (uint8_t)juce::roundToInt(255 * sm(6, 24, (float)most) * sm(0, 12, edge)); if (g.weight[(size_t)(y * g.w + x)] > 0) mark[(size_t)(Y * b.w + X)] = (uint8_t)(1 + k); }
+        e.weight.assign(e.px.size(), 0);
+        for (int r = 0; r < 9; r++) { const float *q9 = ROWS[at][k][r]; for (int y = 0; y < e.h; y++) for (int x = 0; x < e.w; x++) { const float dx = ((float)x + .5f + e.x) / s - q9[0], dy = ((float)y + .5f + e.y) / s + (float)SCENE_Y0 - q9[1], l = std::abs(dx * q9[2] + dy * q9[3]), t = std::abs(-dx * q9[3] + dy * q9[2]), a = (1 - sm(q9[4] - 3, q9[4], l)) * (1 - sm(q9[5] - 2.6f, q9[5], t)); const auto i = (size_t)(y * e.w + x); const auto w = (uint8_t)juce::roundToInt(255 * a); if (w > e.weight[i]) { e.weight[i] = w; const int X = juce::roundToInt((float)x + e.x - b.x), Y = juce::roundToInt((float)y + e.y - b.y); if (X >= 0 && Y >= 0 && X < b.w && Y < b.h) mark[(size_t)(Y * b.w + X)] = (uint8_t)(3 + k * 9 + r); } } }
     }
     return f;
 }
-Scene::Ptr Scene::find(int at) { for (auto &k : kept) if (k->at == at && std::abs(k->px - wantPx.load()) < 1e-6) return k; return {}; }
+std::shared_ptr<Scene::Room> Scene::build(double px)
+{
+    auto r = std::make_shared<Room>(); r->w = juce::jmax(4, juce::roundToInt(1500 * px)); r->h = juce::jmax(4, juce::roundToInt(SCENE_H * px)); const float all[4] = { 0, (float)SCENE_Y0, 1500, (float)SCENE_H }; r->low = r->h;
+    pics::each(ROOMS + 1, [&](int i) { auto l = i == ROOMS ? cutout("top_jpg", "topa_png", all, (float)px) : cutout("r" + juce::String(i) + "_jpg", {}, all, (float)px); l.px.resize((size_t)(r->w * r->h), 0xff000000u); (i == ROOMS ? r->top : r->px[i]) = std::move(l.px); });
+    for (int y = r->h; --y >= 0;) { int most = 0; for (int x = 0; x < r->w; x++) { const uint32_t a = r->px[0][(size_t)(y * r->w + x)], b = r->px[ROOMS - 1][(size_t)(y * r->w + x)]; most += std::abs((int)(a >> 8 & 255) - (int)(b >> 8 & 255)) > 8; } if (most > r->w / 200) r->low = y; }
+    for (int y = 0; y < r->h; y++) { const uint32_t *t = &r->top[(size_t)(y * r->w)]; int a = 0, b = r->w, m = r->w / 2; auto solid = [&](int x) { return (t[x] >> 24) > 1; }; if (solid(m)) { a = r->w; b = r->w; } else { for (a = m; a > 0 && !solid(a - 1);) a--; for (b = m; b < r->w && !solid(b);) b++; } r->span.push_back({ a, b }); }
+    return r;
+}
 void Scene::run()
 {
     while (!threadShouldExit()) {
-        int todo = -1; const double p = wantPx; { const juce::ScopedLock l(lock); const int w = want, dir = ahead; for (int i : { w, w + 1, w + dir * 2, w + dir * 3, w - 1 }) if (i >= 0 && i < FRAMES && p > 0 && find(i) == nullptr) { todo = i; break; } }
+        const double p = wantPx; bool need = false; { const juce::ScopedLock l(lock); need = p > 0 && std::abs(p - havePx) > 1e-6; } if (need) { auto r = build(p); const juce::ScopedLock l(lock); room = r; for (auto &q : places) q = {}; havePx = p; ++count; }
+        int todo = -1; { const juce::ScopedLock l(lock); const int w = juce::jlimit(0, FRAMES - 1, want.load()); if (p > 0) for (int i = 0; i < 2 * FRAMES && todo < 0; i++) { const int k = w + (i & 1 ? (i + 1) / 2 : -i / 2); if (k >= 0 && k < FRAMES && places[(size_t)k] == nullptr) todo = k; } }      /* the nearest first */
         if (todo < 0) { juce::Thread::wait(-1); continue; }
-        auto f = make(todo, p); const juce::ScopedLock l(lock); while (kept.size() > 7) { auto old = kept.begin(); for (auto i = kept.begin(); i != kept.end(); ++i) if (std::abs((*i)->px - p) > 1e-6 || (*i)->used < (*old)->used) old = i; kept.erase(old); } f->used = ++clock; kept.push_back(f);
+        auto f = make(todo, p); const juce::ScopedLock l(lock); if (std::abs(p - havePx) < 1e-6) { places[(size_t)todo] = f; ++count; }
     }
 }
 void Scene::fit(double s) { wantPx = juce::jmin(NATIVE, s); shownA = -1; if (!isThreadRunning()) startThread(juce::Thread::Priority::background); notify(); }
-void Scene::now() { for (int i = 0; i < 400; i++) { step(.016f); { const juce::ScopedLock l(lock); if (a != nullptr && a->at == want && std::abs(a->px - wantPx.load()) < 1e-6 && (b != nullptr || want >= FRAMES - 1)) return; } juce::Thread::sleep(10); } }
+void Scene::now() { for (int i = 0; i < 4000; i++) { { const juce::ScopedLock l(lock); bool all = room != nullptr && std::abs(havePx - wantPx.load()) < 1e-6; for (auto &q : places) all = all && q != nullptr; if (all) break; } juce::Thread::sleep(5); } step(.016f); }
 void Scene::step(float dt)
 {
     if (const int n = panel.proc.beat(); n != beatSeen) { beatSeen = n; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound in the middle of a tone: nobody plays */
-    const bool alive = quiet < .5f; const float to = panel.proc.open(), g = alive ? panel.proc.loud() : 0.0f; if (open < 0) open = to; const float d = to - open; open += d * juce::jmin(1.0f, dt * 7); if (std::abs(d) < .0006f) open = to;      /* where it turns round it swings */
+    const bool alive = quiet < .5f; const float air = panel.proc.open(), g = alive ? panel.proc.loud() : 0.0f; open = air;
+    if (rest) player.place(fold::LEAST + (fold::MOST - fold::LEAST) * std::round(air * (FRAMES - 1)) / (FRAMES - 1)); else player.step(dt, air, panel.proc.trembling() * juce::jmin(1.0f, 2 * g));
     glow += (g - glow) * juce::jmin(1.0f, dt * (g > glow ? 18 : 3.2f)); if (glow < .004f && g <= 0) glow = 0; time += dt; awake = g > .01f ? 4.0f : juce::jmax(0.0f, awake - dt);
-    bool moved = false; const uint32_t r = alive ? panel.proc.rows() : 0; for (int i = 0; i < 18; i++) { const float t = (r >> i & 1) ? 1.0f : 0.0f; if (down[i] != t) { down[i] += (t - down[i]) * juce::jmin(1.0f, dt * (t > down[i] ? 38 : 20)); if (std::abs(down[i] - t) < .02f) down[i] = t; moved = true; } }
-    const float full = juce::jlimit(0.0f, 1.0f, open) * (FRAMES - 1), at = still ? std::round(full) : full; const int i = juce::jmin(FRAMES - 2, (int)at); ahead = d >= 0 ? 1 : -1; if (want != i) { want = i; notify(); }
+    const uint32_t r = alive ? panel.proc.rows() : 0; for (int i = 0; i < 18; i++) { const float t = (r >> i & 1) ? 1.0f : 0.0f; if (down[i] != t) { down[i] += (t - down[i]) * juce::jmin(1.0f, dt * (t > down[i] ? 60 : 45)); if (std::abs(down[i] - t) < .02f) down[i] = t; } }
     /* the candle lives as long as somebody plays */
     flame = awake > 0 ? juce::jmin(1.0f, awake) * (.5f + .30f * std::sin(time * 7.1f + 2 * std::sin(time * 2.3f)) + .20f * std::sin(time * 17.0f + std::sin(time * 5.0f))) : 0.0f;
-    { const juce::ScopedLock l(lock); auto x = find(i), y = find(i + 1); if (x != nullptr) { a = x; b = y; x->used = ++clock; if (y != nullptr) y->used = ++clock; } }
-    if (a == nullptr) return;
-    for (auto *f : { a.get(), b.get() }) if (f != nullptr && f->raw) { f->base.im = pics::finished(f->base.im); for (auto &c : f->cloth) if (c.im.isValid()) c.im = pics::finished(c.im); for (auto &c : f->row) if (c.im.isValid()) c.im = pics::finished(c.im); f->raw = false; }
-    const float m = a->at == i && b != nullptr ? at - (float)i : 0.0f; wait += dt; const bool turn = a->at != shownA || std::abs(m - shownMix) > .02f || std::abs(glow - shownGlow) > .008f || (glow == 0 && shownGlow != 0) || moved;
-    if (turn && (wait > .028f || moved)) { wait = 0; shownA = a->at; shownMix = m; shownGlow = glow; shownFlame = flame; repaint(); } else if (std::abs(flame - shownFlame) > .07f || (flame == 0 && shownFlame != 0)) { shownFlame = flame; repaint(juce::Rectangle<int>(150, 170).withCentre({ (int)FLAME_X, (int)FLAME_Y - SCENE_Y0 })); }
+    compose();
+    if (std::abs(flame - shownFlame) > .07f || (flame == 0 && shownFlame != 0)) { shownFlame = flame; repaint(juce::Rectangle<int>(150, 170).withCentre({ (int)FLAME_X, (int)FLAME_Y - SCENE_Y0 })); }
+}
+/* the room, the instrument as it stands at this moment, and what stands before it: one picture */
+void Scene::compose()
+{
+    const float at = juce::jlimit(0.0f, 1.0f, (player.open() - fold::LEAST) / (fold::MOST - fold::LEAST)) * (FRAMES - 1); const int i = juce::jlimit(0, FRAMES - 2, (int)at); if (want.exchange(i) != i) notify();
+    Ptr a, b; std::shared_ptr<Room> rm; int ia = -1, ib = -1; { const juce::ScopedLock l(lock); rm = room; for (int k = i; k >= 0 && ia < 0; k--) if (places[(size_t)k]) ia = k; for (int k = i + 1; k < FRAMES && ib < 0; k++) if (places[(size_t)k]) ib = k; if (ia < 0) { ia = ib; ib = -1; } if (ia >= 0) a = places[(size_t)ia]; if (ib >= 0) b = places[(size_t)ib]; }
+    if (a == nullptr || rm == nullptr) return; const float s = (float)rm->w / 1500.0f; auto mesh = fold::stand(player.open()); for (auto &c : mesh.p) for (auto &p : c) p = { p.x * s, (p.y + SCENE_AT - (float)SCENE_Y0) * s };
+    float most = 0; for (int c = 0; c < fold::COLS; c++) for (int r = 0; r < fold::ROWS; r++) most = juce::jmax(most, std::abs(mesh.p[c][r].x - shownMesh.p[c][r].x), std::abs(mesh.p[c][r].y - shownMesh.p[c][r].y)); bool turn = shownA != ia || shownB != ib || drawnRoom != rm || most > .20f || std::abs(glow - shownGlow) > .015f || (glow == 0 && shownGlow != 0); for (int k = 0; k < 18; k++) turn = turn || down[k] != shownDown[k]; if (!turn) return;
+    shownA = ia; shownB = ib; shownMesh = mesh; shownGlow = glow; std::copy(down, down + 18, shownDown);
+    if (canvas.getWidth() != rm->w || canvas.getHeight() != rm->h || drawnRoom != rm) canvas = juce::Image(juce::Image::ARGB, rm->w, rm->h, false); drawnRoom = rm;
+    { juce::Image::BitmapData bd(canvas, juce::Image::BitmapData::writeOnly); const warp::Canvas c { (uint32_t *)bd.data, bd.lineStride / 4, rm->w, rm->h }; const float f = at / (FRAMES - 1) * (ROOMS - 1); const int k = juce::jlimit(0, ROOMS - 2, (int)f); const auto mi = (uint32_t)juce::roundToInt(256 * (f - (float)k)); const auto &A = rm->px[k], &B = rm->px[k + 1];
+      float m[fold::COLS], level[warp::GROUPS]; std::fill(m, m + fold::COLS, ib < 0 ? 0.0f : juce::jlimit(0.0f, 1.0f, (at - (float)ia) / (float)(ib - ia))); level[0] = level[1] = .12f + .88f * std::pow(juce::jlimit(0.0f, 1.0f, glow), .8f); std::copy(down, down + 18, level + 2);
+      const int bands = rm->w > 900 ? 4 : 2; pics::each(bands, [&](int n) { const int top = rm->h * n / bands, bottom = rm->h * (n + 1) / bands;
+          for (int y = top; y < bottom; y++) { uint32_t *o = c.p + (ptrdiff_t)y * c.stride; const uint32_t *p = &A[(size_t)(y * rm->w)], *q = &B[(size_t)(y * rm->w)]; if (y < rm->low) std::memcpy(o, p, (size_t)rm->w * 4); else for (int x = 0; x < rm->w; x++) o[x] = warp::narrow(warp::mix(warp::wide(p[x]), warp::wide(q[x]), mi)); }
+          warp::draw(c, mesh, *a, b.get(), m, level, top, bottom);
+          for (int y = top; y < bottom; y++) { uint32_t *o = c.p + (ptrdiff_t)y * c.stride; const uint32_t *t = &rm->top[(size_t)(y * rm->w)]; auto lay = [&](int x0, int x1) { for (int x = x0; x < x1; x++) { const uint32_t v = t[x], al = v >> 24; if (al == 255) o[x] = v; else if (al > 0) warp::lay(o[x], warp::wide(v)); } }; const auto e = rm->span[(size_t)y]; lay(0, e[0]); lay(e[1], rm->w); } }); }
+    repaint();
 }
 void Scene::paint(juce::Graphics &g)
 {
-    if (a == nullptr) return; g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.addTransform(juce::AffineTransform::translation((float)-getX(), (float)-getY())); auto lay = [&](const Part &p, float o) { if (o > .004f && p.im.isValid()) exact(g, p.im, p.box.getPosition(), p.box.getWidth(), juce::jmin(1.0f, o)); };
-    lay(a->base, 1); if (b != nullptr && shownMix > .01f) lay(b->base, shownMix);
-    for (int k = 0; k < 2; k++) { const auto *f = k ? b.get() : a.get(); const float w = b == nullptr ? (k ? 0.0f : 1.0f) : k ? shownMix : 1 - shownMix; if (f == nullptr || w < .01f) continue; const float q = .12f + .88f * std::pow(juce::jlimit(0.0f, 1.0f, shownGlow), .8f); for (auto &c : f->cloth) lay(c, q * w); for (int i = 0; i < 18; i++) lay(f->row[i], down[i] * w); }
+    if (!canvas.isValid()) return; g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.addTransform(juce::AffineTransform::translation((float)-getX(), (float)-getY())); exact(g, canvas, { 0, (float)SCENE_Y0 }, 1500, 1);
     if (shownFlame > .01f) { const float r = 64 + 8 * shownFlame; juce::ColourGradient c(Colour(0xffffb050).withAlpha(.05f + .15f * shownFlame), FLAME_X, FLAME_Y, Colour(0x00ff8020), FLAME_X + r, FLAME_Y, true); g.setGradientFill(c); g.fillEllipse(FLAME_X - r, FLAME_Y - r, 2 * r, 2 * r); }
 }
 
