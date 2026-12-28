@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- The black keys play now when a KEY is chosen: they are the five tones the scale leaves out, from low to high. In A MINOR the G sharp, the half step up to the root, is the black key left of B, and the left hand's E7 finally has its melody tone. The white keys are the scale as before
 
 ## 1.2
 - Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
