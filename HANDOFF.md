@@ -1,6 +1,6 @@
 # HANDOFF - WINDBEUTEL (free reeds, all calculated, no samples)
 
-**State 28.12.2026:** 1.0 is out. The new movement of the bellows is the first update after it (branch `bellows`).
+**State 28.12.2026:** 1.0 is out. The new movement of the bellows is the first update after it (branch `bellows`, PR 2 with `test` + `hold`: test version 7 for Windows is out for judgement). When freed: website picture and manual as a waiting draft, labels off.
 **Next:** verdict on the movement, on the fixed rounds and on AGE WORN / RUIN. New look: new `play.png` for the card (`wb_test shots x y`) and the manual's pictures.
 
 **Decided**
