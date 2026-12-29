@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
 
 ## 1.1
 - The bellows moves like a real one now. It folds up almost all the way and opens wide, in one long, calm pull, and turns round softly when the air runs out
