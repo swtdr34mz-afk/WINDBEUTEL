@@ -233,7 +233,7 @@ Panel::Panel(WindbeutelProcessor &p) : proc(p), scene(*this), key(*this, KEY, KE
     setSize(W, H); setOpaque(true);
     { const auto m = pics::data("AmaranteRegular_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
     scene.setBounds(0, SCENE_Y0, W, SCENE_H); addAndMakeVisible(scene);
-    auto bead = [&](int pr, int w) { addAndMakeVisible(beads.add(new Bead(*this, beads.size(), pr, w))); }; bead(SCALE, 82); bead(HOLD, 82); bead(HIGH, 76); bead(MPE, 66); addAndMakeVisible(key); addAndMakeVisible(kind);
+    auto bead = [&](int pr, int w) { addAndMakeVisible(beads.add(new Bead(*this, beads.size(), pr, w))); }; bead(SCALE, 82); bead(HOLD, 82); bead(LOW, 76); bead(MPE, 66); addAndMakeVisible(key); addAndMakeVisible(kind);
     for (int i = 0; i < 12; i++) { auto *c = controls.add(new Control(*this, i, rowK[i])); c->setBounds(juce::roundToInt(KNOB_X[i]) - Control::SIDE / 2, juce::roundToInt(KNOB_Y) - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
     { int i = 0; auto row = [&](int pr, int n) { for (int v = 0; v < n; v++) addAndMakeVisible(words.add(new Word(*this, i++, pr, v))); }; row(OCT, 3); row(SAG, 4); row(AGE, 4); row(LEFT, 6); addAndMakeVisible(words.add(new Word(*this, i++, MINE, 1))); row(SONG, 3); row(PACE, 3); row(LEVEL, 3); jassert(i == WORDS); }
     help.withZoom().withManual(kManual, "WINDBEUTEL"); help.setBounds(HELP_X - 14, HEAD_Y - 14, 28, 28); addAndMakeVisible(help); kofi.setBounds(CUP_X - 14, HEAD_Y - 14, 28, 28); addAndMakeVisible(kofi);

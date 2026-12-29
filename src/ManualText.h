@@ -37,7 +37,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "The white keys", "Every one keeps its own name as far as the scale allows, so both hands speak of the same tones. The black ones are the semitones between." },
     { 'R', "KEY on AUTO", "The key comes from your chords. As long as you play white ones, white keys are white keys." },
     { 'R', "HOLD", "The chord goes on when you let go, until the next one or until the song stops. The sustain pedal does it as long as it is down." },
-    { 'R', "HIGH", "The melody an octave higher. Right-click it to put it on a button of your keyboard." },
+    { 'R', "LOW", "The melody an octave lower, the left hand stays where it is. Right-click it to put it on a button of your keyboard." },
     { 'H', "SPLIT: with two hands", "" },
     { 'R', "C2 to B2", "Chords. One key: major. With any second key above it: minor. With two more: seventh. With three more: minor seventh. With a KEY chosen every white key is the chord that belongs there. (Middle C is C3 here.)" },
     { 'R', "Below C2", "Basses, always in two octaves." },

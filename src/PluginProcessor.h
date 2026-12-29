@@ -15,7 +15,7 @@
 #include "SwtdTuning.h"
 
 namespace wbp {
-enum Param { MUSETTE, BITE, WARM, WOOD, AIR, BUTTONS, BREATH, SHAKE, LIFE, ROOM, SIZE, OCT, AGE, VOL, LEFT, SAG, MPE, KEY, KIND, SCALE, BLACK, PACE, LEVEL, SONG, MINE, HOLD, HIGH, FOLLOW, NPARAM };
+enum Param { MUSETTE, BITE, WARM, WOOD, AIR, BUTTONS, BREATH, SHAKE, LIFE, ROOM, SIZE, OCT, AGE, VOL, LEFT, SAG, MPE, KEY, KIND, SCALE, BLACK, PACE, LEVEL, SONG, MINE, HOLD, LOW, FOLLOW, NPARAM };
 enum Left { L_OFF, L_SPLIT, L_LEGATO, L_WALTZ, L_TANGO, L_POLKA };
 inline bool isSwitch(int p) { return p == MPE || p == SCALE || p == BLACK || p >= MINE; }
 inline bool isChoice(int p) { return p == AGE || p == OCT || p >= LEFT; }
@@ -28,7 +28,7 @@ inline const Def DEF[NPARAM] = {
     { "breath", "BREATH", 0, 1, .50f, "" }, { "shake", "SHAKE", 0, 1, 0, "" }, { "life", "LIFE", 0, 1, .50f, "" }, { "room", "ROOM", 0, 1, .40f, "" }, { "size", "SIZE", 0, 1, .45f, "" }, { "oct", "OCT", 0, 2, 0, "" }, { "age", "AGE", 0, 3, 0, "" }, { "vol", "VOLUME", -30, 12, 0, "dB" },
     { "left", "LEFT HAND", 0, 5, 0, "" }, { "sag", "SAG", 0, 3, 0, "" }, { "mpe", "MPE", 0, 1, 1, "" },
     { "key", "KEY", 0, 12, 0, "" }, { "kind", "SCALE KIND", 0, scales::NSCALES - 1, 0, "" }, { "scale", "SCALE", 0, 1, 1, "" }, { "black", "BLACK KEYS", 0, 1, 0, "" }, { "pace", "PACE", 0, 2, 1, "" }, { "level", "LEFT LEVEL", 0, 2, 1, "" }, { "song", "CHORDS", 0, 2, 0, "" },
-    { "mine", "MINE", 0, 1, 0, "" }, { "hold", "HOLD", 0, 1, 0, "" }, { "high", "HIGH", 0, 1, 0, "" }, { "follow", "FOLLOW", 0, 1, 1, "" } };      /* (a project from before 1.3 has no FOLLOW: it stays off there) */
+    { "mine", "MINE", 0, 1, 0, "" }, { "hold", "HOLD", 0, 1, 0, "" }, { "low", "LOW", 0, 1, 0, "" }, { "follow", "FOLLOW", 0, 1, 1, "" } };      /* (a project from before 1.3 has no FOLLOW: it stays off there) */
 const char *toneName(int k);
 constexpr int SPLITKEY = 60, CHORDS = 48;      /* LEFT HAND: below middle C chords, an octave lower the basses */
 struct Set { int p; float v; };

@@ -1,6 +1,6 @@
 # HANDOFF - WINDBEUTEL (free reeds, all calculated, no samples)
 
-**State 30.12.2026:** 1.2 is out. Branch `mine` (test version 9, labels `test` + `hold`): the player holds the chords himself and the left hand plays them (MINE), the melody gives way to the chord (FOLLOW), HOLD, HIGH. Waits for the owner's verdict.
+**State 30.12.2026:** 1.2 is out. Branch `mine` (test version 9, labels `test` + `hold`): the player holds the chords himself and the left hand plays them (MINE), the melody gives way to the chord (FOLLOW), HOLD, LOW (right hand an octave down; the owner wanted it instead of HIGH). Waits for the owner's verdict.
 **Next:** after his word labels off, `mac` on; website: manual (`tools/manuals/content.py`, picture) as a draft PR with `after-release` and `<!-- wait: WINDBEUTEL >1.2 -->`, the card's picture comes by itself. Open: verdict on the rounds and on AGE WORN / RUIN.
 
 **Decided**

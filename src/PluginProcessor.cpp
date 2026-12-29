@@ -83,7 +83,7 @@ void WindbeutelProcessor::press(int n, float vel, int ch)
     if (mine()) grip.ahead(follow);
     const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;
     const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; if (left && n >= CHORDS && !t.own) return;      /* no chord of the scale stands on a tone between */
-    h = { true, false, ch, n, vel, left, t.step, false, 12 * whole(OCT) - (value(HIGH) > .5f ? 12 : 0) }; resting = false; quietFor = 0;
+    h = { true, false, ch, n, vel, left, t.step, false, 12 * whole(OCT) + (value(LOW) > .5f ? 12 : 0) }; resting = false; quietFor = 0;
     if (left && n >= CHORDS) { chord(vel); return; }
     if (left) { h.engine = juce::jmax(wb::Reeds::LO, t.key); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine], leftLevel()); bellows.noteOn(h.engine + 12, vel * .9f, 300 + n, 0, tuning.semis[juce::jmin(127, h.engine + 12)], .8f * leftLevel()); return; }
     h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, toneOf(n) - h.shift); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); hand.noteOn(h.engine);

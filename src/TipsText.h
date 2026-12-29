@@ -10,7 +10,7 @@ static const swtd::TipText kTips[] = {
     { "CHORDS", u8"Who chooses the chords. 1, 2, 3: the hand itself, eight bars that always come home, 1 is the oldest and simplest. MINE: you do." },
     { "MINE", u8"You hold the chords below middle C, the left hand plays them as a WALTZ, a TANGO, a POLKA or held, in the tempo of your song. One key is enough: it becomes the chord that belongs there. Three or more are exactly your chord. Let go and it stops." },
     { "HOLD", u8"With MINE: your chord goes on when you let go, until the next one or until the song stops. The sustain pedal does the same while it is down." },
-    { "HIGH", u8"The melody one octave higher. A tone you are holding stays where it is." },
+    { "LOW", u8"The melody of the right hand one octave lower, the left hand stays. A tone you are holding stays where it is. Right-click it to put it on a button of your keyboard." },
     { "KEY", u8"The key for both hands. Choose one, and the white keys play its scale from middle C on: no wrong tones. AUTO: every key sounds as itself, and the left hand finds the key by listening. With a key chosen the chords are right from the first tone." },
     { "SCALE KIND", u8"The scale in this key, for the melody and for the chords. HARMONIC is the minor of the old tangos." },
     { "SCALE", u8"On: the white keys are the scale. With a KEY chosen middle C is its root, and the black keys are the five tones between. With MINE every white key keeps its own name as far as the scale allows, a black key is the semitone beside it. Where a tone would bite the chord it gives way by a semitone. Off: every key sounds as itself, only the left hand keeps to the scale." },
