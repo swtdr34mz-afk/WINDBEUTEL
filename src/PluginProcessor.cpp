@@ -67,7 +67,7 @@ void WindbeutelProcessor::controls(bool now)
 /* ---- the left hand: the lowest octave plays basses, the next one chords. One key is a major chord, with the next higher key minor, with two of them a seventh, with three a minor seventh */
 void WindbeutelProcessor::chord(float vel)
 {
-    int low = -1, more = 0; for (int n = CHORDS; n < SPLITKEY; n++) if (held[n].left && (held[n].down || held[n].waits)) { if (low < 0) low = n; else more++; }
+    int low = -1, more = 0; for (int n = CHORDS; n < SPLITKEY; n++) if (held[n].left && !held[n].chord && (held[n].down || held[n].waits)) { if (low < 0) low = n; else more++; }
     int to[4] { -1, -1, -1, -1 }; const int root = juce::jmax(0, whole(KEY) - 1), kind = whole(KIND);
     if (low >= 0 && mapping() != scales::OFF) { for (int i = 0; i < 3; i++) to[i] = 53 + ((scales::home(root) + scales::step(kind, held[low].step + 2 * i) - 53) % 12 + 12) % 12; }      /* in a scale one key is the chord that belongs on this step */
     else if (low >= 0) { const int third = more == 1 || more >= 3 ? 3 : 4; const int st[4] { 0, third, 7, more >= 2 ? 10 : -1 }; for (int i = 0; i < 4; i++) if (st[i] >= 0) to[i] = 53 + ((low + st[i] - 53) % 12 + 12) % 12; }
@@ -81,7 +81,7 @@ void WindbeutelProcessor::press(int n, float vel, int ch)
     auto &h = held[n]; if (h.down || h.waits) lift(n);
     if (mine() && n < SPLITKEY) { h = { true, false, ch, n, vel, true, 0, true, 0 }; resting = false; quietFor = 0; grip.key(n, true); return; }      /* the rhythm asks for the chord when it needs it */
     if (mine()) grip.ahead(follow);
-    const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;
+    const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on || (!t.own && silentBlack && value(FOLLOW) < .5f && !mine())) return;
     const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; if (left && n >= CHORDS && !t.own) return;      /* no chord of the scale stands on a tone between */
     h = { true, false, ch, n, vel, left, t.step, false, 12 * whole(OCT) + (value(LOW) > .5f ? 12 : 0) }; resting = false; quietFor = 0;
     if (left && n >= CHORDS) { chord(vel); return; }
@@ -171,7 +171,7 @@ void WindbeutelProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Midi
     float most = 0; for (int i = 0; i < n; i++) most = juce::jmax(most, std::abs(buf.getSample(0, i))); uint32_t t = 0;
     for (int k = 0; k < 128; k++) if (held[k].down || held[k].waits) { const bool right = k >= SPLITKEY; const int row = 8 - juce::jlimit(0, 8, right ? (k - 60) / 4 : (k - 24) / 4); t |= 1u << (row + (right ? 9 : 0)); }
     for (int k : handKeys) if (k >= 0) t |= 1u << (8 - juce::jlimit(0, 8, (k - 36) / 4));
-    keyShown = mine() ? (follow.home < 0 ? -1 : follow.key0() + (whole(KIND) < scales::MAJOR ? 12 : 0)) : hand.key; rowsShown = t; openShown = bellows.dir ? 1 - bellows.travel : bellows.travel; shakeShown = bellows.shaking; loudShown = juce::jlimit(0.f, 1.f, std::pow(most / juce::jmax(.05f, vol) * 3.2f, .6f));
+    keyShown = mine() ? (follow.home < 0 ? -1 : follow.key0() + (scales::SCALES[juce::jlimit(0, scales::NSCALES - 1, whole(KIND))].st[2] == 3 ? 12 : 0)) : hand.key; rowsShown = t; openShown = bellows.dir ? 1 - bellows.travel : bellows.travel; shakeShown = bellows.shaking; loudShown = juce::jlimit(0.f, 1.f, std::pow(most / juce::jmax(.05f, vol) * 3.2f, .6f));
 }
 void WindbeutelProcessor::sound(const float *v) { for (int p = 0; p < NPARAM; p++) if (ofTheSound(p)) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p])); }
 void WindbeutelProcessor::setCurrentProgram(int i)
@@ -182,12 +182,12 @@ void WindbeutelProcessor::setCurrentProgram(int i)
 }
 void WindbeutelProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); if (silentBlack) st.setProperty("silentBlack", true, nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void WindbeutelProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); if (!t.getChildWithProperty("id", DEF[FOLLOW].id).isValid()) { juce::ValueTree f("PARAM"); f.setProperty("id", DEF[FOLLOW].id, nullptr); f.setProperty("value", 0.0f, nullptr); t.appendChild(f, nullptr); }      /* a project from before 1.3: its melody stays as it was */
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); silentBlack = (bool)t.getProperty("silentBlack", false); if (!t.getChildWithProperty("id", DEF[FOLLOW].id).isValid()) { silentBlack = true; juce::ValueTree f("PARAM"); f.setProperty("id", DEF[FOLLOW].id, nullptr); f.setProperty("value", 0.0f, nullptr); t.appendChild(f, nullptr); }      /* a project from before 1.3: its melody stays as it was, its black keys stay silent */
          midiLearn.load(t, *this); apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *WindbeutelProcessor::createEditor() { return new WindbeutelEditor(*this); }

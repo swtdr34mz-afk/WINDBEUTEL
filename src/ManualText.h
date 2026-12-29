@@ -12,7 +12,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "CC 11, CC 2", "the arms themselves: draw a curve and you play the bellows" },
     { 'R', "Sustain pedal", "holds the keys" },
     { 'H', "KEY and SCALE", "" },
-    { 'P', "Choose a KEY, and the white keys play its scale. Middle C is the root, whatever the key. The left hand keeps to it too. With KEY on AUTO every key sounds as itself.", "" },
+    { 'P', "Choose a KEY, and the white keys play its scale. Middle C is the root, whatever the key. The left hand keeps to it too. With KEY on AUTO every key sounds as itself, except with MINE: there the key comes from your chords.", "" },
     { 'R', "MINOR, HARMONIC, MAJOR", "The three most songs live in. HARMONIC is the minor of the old tangos." },
     { 'R', "DORIAN, PHRYGIAN", "Minor with a bright sixth, minor with a dark second." },
     { 'R', "SPANISH, GYPSY", "The two with the large step in them." },

@@ -140,7 +140,7 @@ void Slot::mouseDown(const juce::MouseEvent &e)
 {
     if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, panel.proc.param(param)); return; }
     juce::PopupMenu m; const int now = panel.proc.whole(param), n = (int)DEF[param].hi; for (int i = 0; i <= n; i++) { m.addItem(i + 1, param == KEY && i == 0 ? juce::String("Auto: the left hand listens for it") : shownAs(param, (float)i), true, i == now); if (param == KEY && i == 0) m.addSeparator(); }
-    if (param == KIND) { m.addSeparator(); m.addItem(101, "The melody gives way to the chord, by a semitone", true, panel.proc.value(FOLLOW) > .5f); m.addItem(102, "Black keys only: the five easiest tones", panel.proc.whole(KEY) > 0, panel.proc.value(BLACK) > .5f); }
+    if (param == KIND) { m.addSeparator(); m.addItem(101, "The melody gives way to the chord, by a semitone", panel.proc.scaled(), panel.proc.value(FOLLOW) > .5f); m.addItem(102, "Black keys only: the five easiest tones", panel.proc.whole(KEY) > 0 && panel.proc.scaled(), panel.proc.value(BLACK) > .5f); }
     juce::Component::SafePointer<Slot> me(this); m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [me](int r) { if (me == nullptr || r < 1) return; if (r > 100) { const int q = r == 101 ? FOLLOW : BLACK; me->panel.choose(q, me->panel.proc.whole(q) ? 0 : 1); } else if (me->param == KIND) me->panel.chooseScale(r - 1); else me->panel.choose(KEY, r - 1); });
 }
 void Slot::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w)

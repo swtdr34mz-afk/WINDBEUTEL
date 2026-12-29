@@ -1,13 +1,13 @@
 # HANDOFF - WINDBEUTEL (free reeds, all calculated, no samples)
 
-**State 30.12.2026:** 1.2 is out. Branch `mine` (test version 9, labels `test` + `hold`): the player holds the chords himself and the left hand plays them (MINE), the melody gives way to the chord (FOLLOW), HOLD, LOW (right hand an octave down; the owner wanted it instead of HIGH). Waits for the owner's verdict.
-**Next:** after his word labels off, `mac` on; website: manual (`tools/manuals/content.py`, picture) as a draft PR with `after-release` and `<!-- wait: WINDBEUTEL >1.2 -->`, the card's picture comes by itself. Open: verdict on the rounds and on AGE WORN / RUIN.
+**State 30.12.2026:** 1.2 is out. Freed by the owner and on its way as the next version: MINE (the player holds the chords, the left hand plays them), the melody gives way to the chord (FOLLOW), HOLD, LOW (right hand an octave down, wanted instead of HIGH). The website's manual and card wait as a draft PR with `after-release`.
+**Next:** nothing fixed. Open: verdict on the rounds and on AGE WORN / RUIN.
 
 **Decided**
 - Bandoneon only. Accordion and bass were in test version 1 and sounded bad, perhaps plugins of their own one day (their numbers: `dsp/reeds.h` in commit 756318e). INIT = accepted listening example 1, do not change its sound (`tools/render.cpp` renders it).
 - Panel "Paris" (draft 2) accepted; draft 1 (close-up of the mechanism) was too tame. One must see the wood and its age.
 - KEY chosen: both hands in one scale, white keys = the scale, middle C = root, as on the flutes (`dsp/scales.h`).
-- MINE: technique of LAPIDAR (`dsp/follow.h`: `Grip` = the held chord, `Follow` = the melody's scale). With MINE the white keys keep their own names (both hands must mean the same tones), in the rounds middle C stays the root. A project without FOLLOW in its state gets it switched off.
+- MINE: technique of LAPIDAR (`dsp/follow.h`: `Grip` = the held chord, `Follow` = the melody's scale). With MINE the white keys keep their own names (both hands must mean the same tones), in the rounds middle C stays the root. A project without FOLLOW in its state gets it switched off and its black keys stay silent (`silentBlack`).
 - LEFT HAND that plays along by itself is a wish of the owner: for people who play with one hand. Standard progressions with a cadence, in the tempo of the DAW, in the chosen scale.
 - One listening example at a time, never send the reference recordings back, never put them or the photographs here.
 
