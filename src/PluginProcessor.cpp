@@ -51,10 +51,10 @@ void WindbeutelProcessor::prepareToPlay(double sr, int block)
 {
     reeds = bank->get(sr); const float at = bellows.travel; const int way = bellows.dir; bellows = wb::Bellows(); bellows.travel = at; bellows.dir = way; bellows.prepare(*reeds, (float)sr);
     hall = pk::Reverb(); hall.init((float)sr); lastSize = -1; brake.prepare((float)sr, .84f);
-    for (auto &h : held) h = {}; for (auto &t : chordTones) t = -1; hand = wb::LeftHand(); for (auto &k : handKeys) k = -1; pedal = false; cc2 = cc11 = 1; wheel = bendAll = pressAll = 0; std::fill(std::begin(bend), std::end(bend), 0.f); std::fill(std::begin(push), std::end(push), 0.f);
+    for (auto &h : held) h = {}; for (auto &t : chordTones) t = -1; hand = wb::LeftHand(); grip.reset(); follow.forget(); for (auto &k : handKeys) k = -1; pedal = false; cc2 = cc11 = 1; wheel = bendAll = pressAll = 0; std::fill(std::begin(bend), std::end(bend), 0.f); std::fill(std::begin(push), std::end(push), 0.f);
     vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); fade = 1; untilControls = 0; quietFor = 0; resting = true; controls(true); L.assign((size_t)juce::jmax(block, 512), 0.f); R = L; setLatencySamples(brake.look());
 }
-void WindbeutelProcessor::silence() { bellows.allOff(); hand.reset(); for (auto &k : handKeys) k = -1; for (auto &h : held) h = {}; for (auto &t : chordTones) t = -1; }
+void WindbeutelProcessor::silence() { bellows.allOff(); hand.reset(); grip.reset(); follow.forget(); for (auto &k : handKeys) k = -1; for (auto &h : held) h = {}; for (auto &t : chordTones) t = -1; }
 /* every 64 samples: the knobs glide */
 void WindbeutelProcessor::controls(bool now)
 {
@@ -67,7 +67,7 @@ void WindbeutelProcessor::controls(bool now)
 /* ---- the left hand: the lowest octave plays basses, the next one chords. One key is a major chord, with the next higher key minor, with two of them a seventh, with three a minor seventh */
 void WindbeutelProcessor::chord(float vel)
 {
-    int low = -1, more = 0; for (int n = CHORDS; n < SPLITKEY; n++) if (held[n].left && (held[n].down || held[n].waits)) { if (low < 0) low = n; else more++; }
+    int low = -1, more = 0; for (int n = CHORDS; n < SPLITKEY; n++) if (held[n].left && !held[n].chord && (held[n].down || held[n].waits)) { if (low < 0) low = n; else more++; }
     int to[4] { -1, -1, -1, -1 }; const int root = juce::jmax(0, whole(KEY) - 1), kind = whole(KIND);
     if (low >= 0 && mapping() != scales::OFF) { for (int i = 0; i < 3; i++) to[i] = 53 + ((scales::home(root) + scales::step(kind, held[low].step + 2 * i) - 53) % 12 + 12) % 12; }      /* in a scale one key is the chord that belongs on this step */
     else if (low >= 0) { const int third = more == 1 || more >= 3 ? 3 : 4; const int st[4] { 0, third, 7, more >= 2 ? 10 : -1 }; for (int i = 0; i < 4; i++) if (st[i] >= 0) to[i] = 53 + ((low + st[i] - 53) % 12 + 12) % 12; }
@@ -79,20 +79,46 @@ void WindbeutelProcessor::press(int n, float vel, int ch)
 {
     if (tuning.skips(n)) return;
     auto &h = held[n]; if (h.down || h.waits) lift(n);
-    const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;      /* not in the scale: silent */
-    const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; h = { true, false, ch, n, vel, left, t.step }; resting = false; quietFor = 0;
+    if (mine() && n < SPLITKEY) { h = { true, false, ch, n, vel, true, 0, true, 0 }; resting = false; quietFor = 0; grip.key(n, true); return; }      /* the rhythm asks for the chord when it needs it */
+    if (mine()) grip.ahead(follow);
+    const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on || (!t.own && silentBlack && value(FOLLOW) < .5f && !mine())) return;
+    const bool left = whole(LEFT) == L_SPLIT && n < SPLITKEY; if (left && n >= CHORDS && !t.own) return;      /* no chord of the scale stands on a tone between */
+    h = { true, false, ch, n, vel, left, t.step, false, 12 * whole(OCT) + (value(LOW) > .5f ? 12 : 0) }; resting = false; quietFor = 0;
     if (left && n >= CHORDS) { chord(vel); return; }
     if (left) { h.engine = juce::jmax(wb::Reeds::LO, t.key); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine], leftLevel()); bellows.noteOn(h.engine + 12, vel * .9f, 300 + n, 0, tuning.semis[juce::jmin(127, h.engine + 12)], .8f * leftLevel()); return; }
-    h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, t.key - 12 * whole(OCT)); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); hand.noteOn(h.engine);
+    h.engine = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, toneOf(n) - h.shift); bellows.noteOn(h.engine, vel, n, bendOf(ch), tuning.semis[h.engine]); hand.noteOn(h.engine);
 }
 void WindbeutelProcessor::lift(int n)
 {
-    auto &h = held[n]; const bool left = h.left; h.down = h.waits = false; if (left && n >= CHORDS) { chord(.6f); return; } bellows.noteOff(n); if (left) bellows.noteOff(300 + n); else hand.noteOff(h.engine);
+    auto &h = held[n]; const bool left = h.left; h.down = h.waits = false; if (h.chord) { h.chord = false; grip.key(n, false); return; } if (left && n >= CHORDS) { chord(.6f); return; } bellows.noteOff(n); if (left) bellows.noteOff(300 + n); else hand.noteOff(h.engine);
+}
+/* what a key of the right hand is: the scale has its tone, the chord may bend it by a semitone if it bites */
+int WindbeutelProcessor::toneOf(int n)
+{
+    const int root = whole(KEY) - 1; follow.scale = whole(KIND); follow.tonic = root; const auto was = follow.chord; if (value(FOLLOW) < .5f) follow.chord = 0; int k = n;
+    if (mine() && scaled() && mapping() != scales::BLACK) k = follow.fit(n);
+    else if (mapping() != scales::OFF) { const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, root)); k = t.key;
+        if (t.own && value(FOLLOW) > .5f && (mine() || playsAlong())) { if (!mine()) { const auto c = hand.soon(.07, song); follow.root = c.root; follow.chord = 0; for (int i : { 0, c.kind == scales::MIN ? 3 : 4, 7, c.kind == scales::DOM ? 10 : 0 }) follow.chord |= 1u << ((c.root + i) % 12); } k = follow.bend(k); } }
+    follow.chord = was; return k;
+}
+/* the player has changed the chord: a held tone that would bite it goes along, as a finger moves to the next button */
+void WindbeutelProcessor::goAlong()
+{
+    for (int n = SPLITKEY; n < 128; n++) { auto &h = held[n]; if (h.left || h.chord || !(h.down || h.waits)) continue; const int k = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, toneOf(n) - h.shift); if (k == h.engine) continue; bellows.noteOff(n); hand.noteOff(h.engine); h.engine = k; bellows.noteOn(k, h.vel, n, bendOf(h.ch), tuning.semis[k]); hand.noteOn(k); }
+}
+/* MINE switched: also while nothing sounds, before the next key arrives */
+void WindbeutelProcessor::modes()
+{
+    if (const bool own = mine(); own != wasMine) { hand.stop([](int, int, float, float) {}, [this](int v) { bellows.noteOff(400 + v); handKeys[v] = -1; }); grip.reset(); follow.chord = 0; wasMine = own; }
 }
 /* the left hand that plays by itself */
 void WindbeutelProcessor::accompany(int n)
 {
     auto off = [this](int v) { bellows.noteOff(400 + v); handKeys[v] = -1; }; auto on = [this](int v, int k, float lev, float vel) { k = juce::jlimit(wb::Reeds::LO, wb::Reeds::HI, k); handKeys[v] = k; bellows.noteOn(k, vel, 400 + v, 0, tuning.semis[k], lev * leftLevel(), false); };
+    const bool own = mine(); const double step = (double)n / getSampleRate(); modes();
+    if (own) { follow.scale = whole(KIND); follow.tonic = whole(KEY) - 1; grip.hold = value(HOLD) > .5f || pedal; if (ranSong && !song.runs) grip.drop(); grip.run(step, follow); if (grip.resting > 3) follow.chord = 0;
+        if (grip.changed) { grip.changed = false; hand.gripNew = true; if (grip.held() && scaled() && value(FOLLOW) > .5f) goAlong(); } hand.grip = grip.set; hand.gripRoot = grip.root; }
+    ranSong = song.runs; hand.mine = own; gripShown = own && grip.held() ? grip.root + 256 * (grip.kind & 255) : -1;
     if (!playsAlong()) { if (wasAlong) hand.stop(on, off); wasAlong = false; chordShown = -1; hand.run((float)n / (float)getSampleRate(), song, [](int, int, float, float) {}, [](int) {}, false); return; }
     wasAlong = true; hand.style = whole(LEFT) - L_LEGATO; hand.fixed = whole(KEY); hand.scale = whole(KIND); hand.song = whole(SONG); hand.pace = whole(PACE) == 0 ? .5f : whole(PACE) == 2 ? 2.f : 1.f; hand.life = value(LIFE) * 2;
     const float dt = (float)n / (float)getSampleRate(); hand.run(dt, song, on, off); if (song.runs) song.ppq += dt * song.bpm / 60; if (hand.turnHere && bellows.travel > .72f) bellows.change(.30f);
@@ -102,7 +128,7 @@ void WindbeutelProcessor::handle(const juce::MidiMessage &m)
 {
     const int ch = juce::jlimit(1, 16, m.getChannel()); const bool own = value(MPE) > .5f && ch > 1;
     if (m.isNoteOn()) { if (own) push[ch] = 0; press(m.getNoteNumber(), m.getFloatVelocity(), ch); }
-    else if (m.isNoteOff()) { auto &h = held[m.getNoteNumber()]; if (!h.down) return; if (pedal) { h.down = false; h.waits = true; } else lift(m.getNoteNumber()); }
+    else if (m.isNoteOff()) { auto &h = held[m.getNoteNumber()]; if (!h.down) return; if (pedal && !h.chord) { h.down = false; h.waits = true; } else lift(m.getNoteNumber()); }
     else if (m.isPitchWheel()) { const float x = (float)(m.getPitchWheelValue() - 8192) / 8192.f; if (own) bend[ch] = 48 * x; else bendAll = 2 * x; }
     else if (m.isChannelPressure()) { const float x = (float)m.getChannelPressureValue() / 127.f; if (own) push[ch] = x; else pressAll = x; }
     else if (m.isAftertouch()) pressAll = (float)m.getAfterTouchValue() / 127.f;
@@ -125,7 +151,7 @@ void WindbeutelProcessor::render(float *l, float *r, int n)
             vol += (to - vol) * .002f; const float v = vol * .60f; x *= v; y *= v; brake.run(x, y);
             auto safe = [](float q) { return q > .9f ? .9f + .07f * std::tanh((q - .9f) / .07f) : q < -.9f ? -.9f + .07f * std::tanh((q + .9f) / .07f) : q; };
             l[i] = safe(x); r[i] = safe(y); if (!std::isfinite(l[i]) || !std::isfinite(r[i])) { l[i] = r[i] = 0; brake.clear(); bellows.quiet(); hall.clear(); } most = juce::jmax(most, std::abs(l[i]), std::abs(r[i])); }
-        if (most < 2e-5f && bellows.idle) { quietFor += c; if (quietFor > (int)(1.2f * sr)) resting = true; } else quietFor = 0;
+        if (most < 2e-5f && bellows.idle && !(mine() && (grip.held() || grip.count > 0))) { quietFor += c; if (quietFor > (int)(1.2f * sr)) resting = true; } else quietFor = 0;
         l += c; r += c; n -= c; untilControls -= c; if (resting) { hall.clear(); if (n > 0) { std::fill(l, l + n, 0.f); std::fill(r, r + n, 0.f); } return; } }
 }
 void WindbeutelProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffer &midi)
@@ -137,7 +163,7 @@ void WindbeutelProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Midi
     if (auto *h = getPlayHead()) if (auto at = h->getPosition()) {      /* where the song is */
         song.bpm = juce::jlimit(20.0, 400.0, at->getBpm().orFallback(120.0)); song.runs = at->getIsPlaying() && at->getPpqPosition().hasValue(); song.ppq = at->getPpqPosition().orFallback(0.0); song.bar = at->getPpqPositionOfLastBarStart().orFallback(0.0);
         const auto sig = at->getTimeSignature().orFallback(juce::AudioPlayHead::TimeSignature { 4, 4 }); song.beats = sig.denominator > 0 && sig.numerator * 4 % sig.denominator == 0 ? sig.numerator * 4 / sig.denominator : 0; }
-    tuning.update(); int pos = 0;
+    tuning.update(); modes(); int pos = 0;
     for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; /* (SysEx: nothing here, and copying it would need memory) */ const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
     if (pos < n) out(pos, n);
     for (int c = 2; c < buf.getNumChannels(); c++) buf.clear(c, 0, n);
@@ -145,7 +171,7 @@ void WindbeutelProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::Midi
     float most = 0; for (int i = 0; i < n; i++) most = juce::jmax(most, std::abs(buf.getSample(0, i))); uint32_t t = 0;
     for (int k = 0; k < 128; k++) if (held[k].down || held[k].waits) { const bool right = k >= SPLITKEY; const int row = 8 - juce::jlimit(0, 8, right ? (k - 60) / 4 : (k - 24) / 4); t |= 1u << (row + (right ? 9 : 0)); }
     for (int k : handKeys) if (k >= 0) t |= 1u << (8 - juce::jlimit(0, 8, (k - 36) / 4));
-    keyShown = hand.key; rowsShown = t; openShown = bellows.dir ? 1 - bellows.travel : bellows.travel; shakeShown = bellows.shaking; loudShown = juce::jlimit(0.f, 1.f, std::pow(most / juce::jmax(.05f, vol) * 3.2f, .6f));
+    keyShown = mine() ? (follow.home < 0 ? -1 : follow.key0() + (scales::SCALES[juce::jlimit(0, scales::NSCALES - 1, whole(KIND))].st[2] == 3 ? 12 : 0)) : hand.key; rowsShown = t; openShown = bellows.dir ? 1 - bellows.travel : bellows.travel; shakeShown = bellows.shaking; loudShown = juce::jlimit(0.f, 1.f, std::pow(most / juce::jmax(.05f, vol) * 3.2f, .6f));
 }
 void WindbeutelProcessor::sound(const float *v) { for (int p = 0; p < NPARAM; p++) if (ofTheSound(p)) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p])); }
 void WindbeutelProcessor::setCurrentProgram(int i)
@@ -156,12 +182,13 @@ void WindbeutelProcessor::setCurrentProgram(int i)
 }
 void WindbeutelProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); if (silentBlack) st.setProperty("silentBlack", true, nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void WindbeutelProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this); apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); silentBlack = (bool)t.getProperty("silentBlack", false); if (!t.getChildWithProperty("id", DEF[FOLLOW].id).isValid()) { silentBlack = true; juce::ValueTree f("PARAM"); f.setProperty("id", DEF[FOLLOW].id, nullptr); f.setProperty("value", 0.0f, nullptr); t.appendChild(f, nullptr); }      /* a project from before 1.3: its melody stays as it was, its black keys stay silent */
+         midiLearn.load(t, *this); apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *WindbeutelProcessor::createEditor() { return new WindbeutelEditor(*this); }
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new WindbeutelProcessor(); }

@@ -1,6 +1,11 @@
 # Changes
 
 ## Unreleased
+- [minor] MINE: hold your own chords below middle C and the left hand plays them as a WALTZ, a TANGO, a POLKA or held, in the tempo of your song. One key is enough, it becomes the chord that belongs there. Three or more are exactly your chord
+- Change the chord whenever you like: the bass goes to the new root first. HOLD keeps it going when you let go, the display names it
+- The melody listens to the chords now. Every key keeps its tone, only one that would bite gives way by a semitone: in A MINOR the G becomes a G sharp over the E7. Click the name of the scale to switch it off. Your finished songs stay as they are
+- The black keys play when a KEY is chosen: they are the tones between. The keyboard with only the five black keys has moved into the menu of the scale
+- LOW: the melody of the right hand an octave lower while the left hand stays, by a click or a button on your keyboard
 
 ## 1.2
 - Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->

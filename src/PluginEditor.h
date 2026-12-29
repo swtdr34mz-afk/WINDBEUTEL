@@ -113,7 +113,7 @@ public:
     static std::vector<szoom::Section> sections();
     void show(int p); void say(const juce::String &t, double ms = 1300);
     int shownNow() const { return shown; }
-    void choose(int param, int v); void chooseScale(int v);
+    void choose(int param, int v); void chooseScale(int v); void own(); int chordSeen = -1;
     void tick(float dt);
     juce::Font font(float h, float kern = 0) const { return juce::Font(juce::FontOptions(face)).withPointHeight(h).withExtraKerningFactor(kern); }
     void hotText(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float level, float most = 1e6f) const;      /* writing that glows */
