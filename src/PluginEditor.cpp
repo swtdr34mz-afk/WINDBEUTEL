@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (WINDBEUTEL) */
+#include "../common/SwtdPicture.h"
 #include "PluginEditor.h"
 #include "SwtdGesture.h"
 #include "WindowSize.h"
@@ -192,7 +193,7 @@ void Scene::run()
     }
 }
 void Scene::fit(double s) { wantPx = juce::jmin(NATIVE, s); shownA = -1; if (!isThreadRunning()) startThread(juce::Thread::Priority::background); notify(); }
-void Scene::now() { for (int i = 0; i < 4000; i++) { { const juce::ScopedLock l(lock); bool all = room != nullptr && std::abs(havePx - wantPx.load()) < 1e-6; for (auto &q : places) all = all && q != nullptr; if (all) break; } juce::Thread::sleep(5); } step(.016f); }
+void Scene::now() { for (int i = 0; i < 4000; i++) { { const juce::ScopedLock l(lock); bool all = room != nullptr && std::abs(havePx - wantPx.load()) < 1e-6; for (auto &q : places) all = all && q != nullptr; if (all) break; } juce::Thread::sleep(5); } since = 1; step(.016f); }
 void Scene::step(float dt)
 {
     if (const int n = panel.proc.beat(); n != beatSeen) { beatSeen = n; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound in the middle of a tone: nobody plays */
@@ -202,7 +203,8 @@ void Scene::step(float dt)
     const uint32_t r = alive ? panel.proc.rows() : 0; for (int i = 0; i < 18; i++) { const float t = (r >> i & 1) ? 1.0f : 0.0f; if (down[i] != t) { down[i] += (t - down[i]) * juce::jmin(1.0f, dt * (t > down[i] ? 60 : 45)); if (std::abs(down[i] - t) < .02f) down[i] = t; } }
     /* the candle lives as long as somebody plays */
     flame = awake > 0 ? juce::jmin(1.0f, awake) * (.5f + .30f * std::sin(time * 7.1f + 2 * std::sin(time * 2.3f)) + .20f * std::sin(time * 17.0f + std::sin(time * 5.0f))) : 0.0f;
-    compose();
+    /* thirty pictures a second: the whole scene is calculated anew for each, and sixty took two cores while somebody played */
+    since += dt; if (since > .029f) { since = 0; compose(); }
     if (std::abs(flame - shownFlame) > .07f || (flame == 0 && shownFlame != 0)) { shownFlame = flame; repaint(juce::Rectangle<int>(150, 170).withCentre({ (int)FLAME_X, (int)FLAME_Y - SCENE_Y0 })); }
 }
 /* the room, the instrument as it stands at this moment, and what stands before it: one picture */
@@ -213,7 +215,7 @@ void Scene::compose()
     if (a == nullptr || rm == nullptr) return; const float s = (float)rm->w / 1500.0f; auto mesh = fold::stand(player.open()); for (auto &c : mesh.p) for (auto &p : c) p = { p.x * s, (p.y + SCENE_AT - (float)SCENE_Y0) * s };
     float most = 0; for (int c = 0; c < fold::COLS; c++) for (int r = 0; r < fold::ROWS; r++) most = juce::jmax(most, std::abs(mesh.p[c][r].x - shownMesh.p[c][r].x), std::abs(mesh.p[c][r].y - shownMesh.p[c][r].y)); bool turn = shownA != ia || shownB != ib || drawnRoom != rm || most > .20f || std::abs(glow - shownGlow) > .015f || (glow == 0 && shownGlow != 0); for (int k = 0; k < 18; k++) turn = turn || down[k] != shownDown[k]; if (!turn) return;
     shownA = ia; shownB = ib; shownMesh = mesh; shownGlow = glow; std::copy(down, down + 18, shownDown);
-    if (canvas.getWidth() != rm->w || canvas.getHeight() != rm->h || drawnRoom != rm) canvas = juce::Image(juce::Image::ARGB, rm->w, rm->h, false); drawnRoom = rm;
+    if (canvas.getWidth() != rm->w || canvas.getHeight() != rm->h || drawnRoom != rm) canvas = swtd::picture(juce::Image::ARGB, rm->w, rm->h, false); drawnRoom = rm;
     { juce::Image::BitmapData bd(canvas, juce::Image::BitmapData::writeOnly); const warp::Canvas c { (uint32_t *)bd.data, bd.lineStride / 4, rm->w, rm->h }; const float f = at / (FRAMES - 1) * (ROOMS - 1); const int k = juce::jlimit(0, ROOMS - 2, (int)f); const auto mi = (uint32_t)juce::roundToInt(256 * (f - (float)k)); const auto &A = rm->px[k], &B = rm->px[k + 1];
       float m[fold::COLS], level[warp::GROUPS]; std::fill(m, m + fold::COLS, ib < 0 ? 0.0f : juce::jlimit(0.0f, 1.0f, (at - (float)ia) / (float)(ib - ia))); level[0] = level[1] = .12f + .88f * std::pow(juce::jlimit(0.0f, 1.0f, glow), .8f); std::copy(down, down + 18, level + 2);
       const int bands = rm->w > 900 ? 4 : 2; pics::each(bands, [&](int n) { const int top = rm->h * n / bands, bottom = rm->h * (n + 1) / bands;

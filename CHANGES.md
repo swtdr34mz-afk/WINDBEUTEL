@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Much less processor load while notes play: the window is drawn 30 times a second, on Windows in software <!-- no-announce -->
 
 ## 1.4
 - Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
