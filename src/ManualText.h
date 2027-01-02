@@ -41,6 +41,8 @@ static const swtd::ManLine kManual[] = {
     { 'H', "SPLIT: with two hands", "" },
     { 'R', "C2 to B2", "Chords. One key: major. With any second key above it: minor. With two more: seventh. With three more: minor seventh. With a KEY chosen every white key is the chord that belongs there. (Middle C is C3 here.)" },
     { 'R', "Below C2", "Basses, always in two octaves." },
+    { 'H', "Concert pitch", "" },
+    { 'R', "TUNING (A4)", "440 Hz is the standard. Click ? and then Tuning for 432 Hz or any other concert pitch from 400 to 480 Hz. It's saved with your project. While M1CR0 or another MTS-ESP master runs, the master sets the tuning." },
     { 'H', "Right-click", "" },
     { 'P', "On any knob: MIDI Learn and your DAW's own menu. Double-click a knob: back to its start value.", "" },
     { 0, nullptr, nullptr },   /* the end: without it the manual reads on behind the list */

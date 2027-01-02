@@ -62,7 +62,7 @@ void WindbeutelProcessor::controls(bool now)
     g(s.musette, MUSETTE); g(s.bite, BITE); g(s.warm, WARM); g(s.wood, WOOD); g(s.air, AIR); g(s.buttons, BUTTONS); g(s.breath, BREATH); g(s.shake, SHAKE); g(s.life, LIFE); s.sag = value(SAG) / 3.f; { const float to = value(AGE) / 3.f; s.age = now || std::abs(to - s.age) < .002f ? to : s.age + (to - s.age) * .02f; }
     const float to = .75f * value(ROOM); wet = now ? to : wet + (to - wet) * .10f; const float z = value(SIZE); if (std::abs(z - lastSize) > 1e-4f) { lastSize = z; hall.set((float)getSampleRate(), .444f * z + .18f * z * z * z, .25f, .45f, .42f); }
     const float x = juce::jlimit(0.f, 1.f, cc2 * cc11); bellows.expr += (x - bellows.expr) * (now ? 1.f : .16f); bellows.wheel += (wheel - bellows.wheel) * (now ? 1.f : .16f);
-    for (auto &k : bellows.keys) if (k.live) { const bool own = k.tag < 128; const int ch = own ? held[k.tag].ch : 1; if (!own || held[k.tag].down || held[k.tag].waits) { k.bend += ((own ? bendOf(ch) : 0.f) - k.bend) * .45f; k.push += ((own ? pushOf(ch) : pressAll) - k.push) * .16f; } k.tuned = tuning.connected() ? tuning.semis[juce::jlimit(0, 127, k.key)] : 0.f; }
+    for (auto &k : bellows.keys) if (k.live) { const bool own = k.tag < 128; const int ch = own ? held[k.tag].ch : 1; if (!own || held[k.tag].down || held[k.tag].waits) { k.bend += ((own ? bendOf(ch) : 0.f) - k.bend) * .45f; k.push += ((own ? pushOf(ch) : pressAll) - k.push) * .16f; } k.tuned = tuning.semis[juce::jlimit(0, 127, k.key)]; }
 }
 /* ---- the left hand: the lowest octave plays basses, the next one chords. One key is a major chord, with the next higher key minor, with two of them a seventh, with three a minor seventh */
 void WindbeutelProcessor::chord(float vel)
@@ -182,13 +182,13 @@ void WindbeutelProcessor::setCurrentProgram(int i)
 }
 void WindbeutelProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); if (silentBlack) st.setProperty("silentBlack", true, nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); if (silentBlack) st.setProperty("silentBlack", true, nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this); tuning.save(st);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void WindbeutelProcessor::setStateInformation(const void *data, int size)
 {
     if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); silentBlack = (bool)t.getProperty("silentBlack", false); if (!t.getChildWithProperty("id", DEF[FOLLOW].id).isValid()) { silentBlack = true; juce::ValueTree f("PARAM"); f.setProperty("id", DEF[FOLLOW].id, nullptr); f.setProperty("value", 0.0f, nullptr); t.appendChild(f, nullptr); }      /* a project from before 1.3: its melody stays as it was, its black keys stay silent */
-         midiLearn.load(t, *this); apvts.replaceState(t); }
+         midiLearn.load(t, *this); tuning.load(t); apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *WindbeutelProcessor::createEditor() { return new WindbeutelEditor(*this); }
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new WindbeutelProcessor(); }
