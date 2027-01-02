@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
 
 ## 1.3
 - MINE: hold your own chords below middle C and the left hand plays them as a WALTZ, a TANGO, a POLKA or held, in the tempo of your song. One key is enough, it becomes the chord that belongs there. Three or more are exactly your chord

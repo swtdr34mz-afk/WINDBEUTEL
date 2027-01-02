@@ -43,4 +43,5 @@ static const swtd::ManLine kManual[] = {
     { 'R', "Below C2", "Basses, always in two octaves." },
     { 'H', "Right-click", "" },
     { 'P', "On any knob: MIDI Learn and your DAW's own menu. Double-click a knob: back to its start value.", "" },
+    { 0, nullptr, nullptr },   /* the end: without it the manual reads on behind the list */
 };
