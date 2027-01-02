@@ -109,7 +109,9 @@ private:
     float bendOf(int ch) const { return ch > 1 && value(wbp::MPE) > .5f ? bendAll + bend[ch] : bendAll; }
     float pushOf(int ch) const { return ch > 1 && value(wbp::MPE) > .5f ? juce::jmax(pressAll, push[ch]) : pressAll; }
     juce::SharedResourcePointer<wbp::Bank> bank; std::shared_ptr<const wb::Reeds> reeds;
+public:
     wb::Bellows bellows; wb::LeftHand hand; wb::Follow follow; wb::Grip grip; bool wasMine = false, ranSong = false; std::atomic<int> gripShown { -1 }; std::atomic<bool> silentBlack { false }; wb::LeftHand::Clock song; int handKeys[wb::LeftHand::VOICES] { -1, -1, -1, -1, -1 }; bool wasAlong = false; std::atomic<int> keyShown { -1 }, chordShown { -1 }; pk::Reverb hall; pk::Brake brake; swtd::Tuning tuning;
+private:
     struct Held { bool down = false, waits = false; int ch = 1, engine = 0; float vel = 0; bool left = false; int step = 0; bool chord = false; int shift = 0; } held[128];      /* engine: the key it sounds at (OCT may change while it is held) */
     int chordTones[4] { -1, -1, -1, -1 };
     bool pedal = false; float cc2 = 1, cc11 = 1, wheel = 0, bendAll = 0, pressAll = 0, bend[17] {}, push[17] {}, vol = 1, wet = .3f, fade = 1, lastSize = -1; int untilControls = 0, quietFor = 0; bool resting = true;
