@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+
+## 1.5
 - Much less processor load while notes play: the window is drawn 30 times a second, on Windows in software <!-- no-announce -->
 
 ## 1.4
